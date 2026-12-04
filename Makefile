@@ -12,7 +12,7 @@ install:
 dev:
 	./scripts/dev.sh
 
-app:
+app: db-migrate
 	cd web && npm run build
 	$(PYTHON) -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 
@@ -21,7 +21,7 @@ check:
 	$(PYTHON) -m pytest
 	cd web && npm run typecheck
 	cd web && npm run build
-	./node_modules/.bin/impeccable detect web/src --quiet || true
+	npx -y impeccable detect web/src --quiet
 
 ui-check:
 	cd web && npx playwright test
@@ -36,7 +36,7 @@ import-legacy:
 	$(PYTHON) -m src.importer --source data
 
 review:
-	$(PYTHON) scripts/review.py
+	./scripts/review.sh
 
 clean:
 	rm -rf out/exports out/review web/dist web/test-results

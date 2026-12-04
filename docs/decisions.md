@@ -49,3 +49,51 @@ Contexto: o PDF atual nasce de um CSV intermediário e não representa o estado 
 Decisão: renderer lê o período e as assignments do banco. fpdf2 gera o PDF; pypdfium2 rasteriza o mesmo layout em PNG.
 
 Consequências: um único layout, sem exportador paralelo. O CSV de dados é separado do documento visual.
+
+## 2026-12-04 - Fundação implementada
+
+Contexto: o plano precisava sair do papel com banco, serviços, solver, API e importador.
+
+Decisão: SQLAlchemy 2 com Alembic, serviços em `src/services`, API em `api/`, seed determinístico, importador legado idempotente e testes de solver, publicação, CSV e API.
+
+Consequências: `make check` roda ruff, pytest, TypeScript, build e detector. O banco é criado por migration, não por `create_all` em produção.
+
+## 2026-12-04 - Edição imediata, não botão salvar global
+
+Contexto: a grade precisa de ajuste rápido e o usuário não deve perder trabalho.
+
+Decisão: cada edição persiste na hora, com undo/redo no cliente e pinos no servidor. O solver aplica o resultado direto no rascunho e o banner mostra quantas vagas mudaram.
+
+Consequências: o estado "sujo" é curto; a barra superior mostra salvamento. Resolver não exige uma etapa de "aplicar".
+
+## 2026-12-04 - Continuidade implementada como custo
+
+Contexto: a regra de negócio é preferência, não bloqueio.
+
+Decisão: o solver compara eventos consecutivos e com um evento entre eles, aplicando peso cheio e peso reduzido. A última publicação entra na linha do tempo. Ninguém é removido da elegibilidade por continuidade.
+
+Consequências: o inspetor mostra a última escala publicada e "menos desejável". O diagnóstico lista repetições sem impedir a publicação.
+
+## 2026-12-04 - Contraste e piso tipográfico
+
+Contexto: o detector do Impeccable encontrou texto funcional em 10px e contraste 3.78:1 no texto fraco.
+
+Decisão: texto funcional começa em 11px; o token `faint` passou de `#71717A` para `#8B8B94`, com contraste acima de 4.5:1 nas superfícies escuras.
+
+Consequências: os scans do detector em 1280px e 390px ficam limpos. A hierarquia continua dependendo de tamanho, peso e posição, não de texto quase invisível.
+
+## 2026-12-04 - Celular é leitura
+
+Contexto: editar a grade em 390px não é seguro.
+
+Decisão: abaixo de 1024px as células e as ações de edição ficam desabilitadas. Exportar continua disponível.
+
+Consequências: a navegação e a leitura funcionam no celular; a edição exige desktop.
+
+## 2026-12-04 - PDF com fonte local e rasterização
+
+Contexto: o output precisa de acentos, um layout só e PNG sem um segundo renderizador.
+
+Decisão: fpdf2 com DejaVu Sans embarcada, A4 paisagem, cabeçalho repetido e pypdfium2 para o PNG. O renderer lê o banco, nunca um CSV intermediário.
+
+Consequências: o documento oficial e o PNG saem da mesma composição. A fonte da interface continua Geist; a do PDF é DejaVu para garantir cobertura e simplicidade.

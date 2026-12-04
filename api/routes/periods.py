@@ -134,7 +134,7 @@ def post_unpublish(period_id: int, session: SessionDep) -> dict:
 
 @router.patch("/assignments/{assignment_id}")
 def patch_assignment(assignment_id: int, body: AssignmentBody, session: SessionDep) -> dict:
-    if body.pinned is not None and body.member_id is None:
+    if "member_id" not in body.model_fields_set and body.pinned is not None:
         assignment = set_pinned(session, assignment_id, body.pinned)
     else:
         assignment = save_manual_assignment(

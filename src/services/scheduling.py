@@ -8,7 +8,7 @@ from ortools.sat.python import cp_model
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..db.models import Assignment, Event, Member, Period, Unavailability
+from ..db.models import Assignment, Event, Member, Period, Role, Template, Unavailability
 from ..domain.schedule import Diagnostic, MemberInput, Slot, SolveOutcome
 from .common import audit, member_color
 from .periods import build_demands, get_period, sync_assignments
@@ -586,6 +586,39 @@ def save_manual_assignment(
             raise ValueError("Membro inválido ou inativo.")
         if not any(role.id == assignment.role_id for role in member.roles):
             raise ValueError(f"{member.name} não tem o papel {assignment.role.name}.")
+        day = assignment.event.date
+        unavailable = session.scalar(
+            select(Unavailability).where(
+                Unavailability.member_id == member.id, Unavailability.date == day
+            )
+        )
+        if unavailable:
+            raise ValueError(f"{member.name} está indisponível em {day:%d/%m/%Y}.")
+        same_day = session.scalars(
+            select(Assignment)
+            .join(Event, Assignment.event_id == Event.id)
+            .where(
+                Assignment.member_id == member.id,
+                Assignment.id != assignment.id,
+                Event.date == day,
+            )
+        ).all()
+        if same_day:
+            raise ValueError(f"{member.name} já está escalado em {day:%d/%m/%Y}.")
+        other_load = session.scalar(
+            select(__import__("sqlalchemy").func.count())
+            .select_from(Assignment)
+            .join(Event, Assignment.event_id == Event.id)
+            .where(
+                Assignment.member_id == member.id,
+                Assignment.id != assignment.id,
+                Event.period_id == assignment.event.period_id,
+            )
+        ) or 0
+        if other_load >= member.max_shifts:
+            raise ValueError(
+                f"{member.name} já atingiu o limite de {member.max_shifts} escalas no período."
+            )
     assignment.member_id = member_id
     assignment.source = "manual"
     if pinned is not None:
@@ -622,6 +655,29 @@ def schedule_overview(session: Session, period_id: int) -> dict:
     period = get_period(session, period_id)
     unavail = _unavailabilities(session, period.start_date, period.end_date)
     member_rows = session.scalars(select(Member).order_by(Member.name)).all()
+    history, prior_events, raw = published_history(session, period)
+    last_published: dict[int, date] = {}
+    for row in raw:
+        current = last_published.get(row["member_id"])
+        if current is None or row["date"] > current:
+            last_published[row["member_id"]] = row["date"]
+    boundary_members = sorted(
+        {row["member_id"] for row in raw if prior_events and row["date"] == prior_events[-1]}
+    )
+    history_rows = session.execute(
+        select(Assignment.member_id, Event.date, Role.name, Template.name)
+        .join(Event, Assignment.event_id == Event.id)
+        .join(Period, Event.period_id == Period.id)
+        .join(Role, Assignment.role_id == Role.id)
+        .join(Template, Event.template_id == Template.id)
+        .where(Period.status == "published", Assignment.member_id.is_not(None))
+        .order_by(Event.date.desc())
+    ).all()
+    member_history: dict[int, list[dict]] = {}
+    for member_id, day, role_name, template_name in history_rows:
+        bucket = member_history.setdefault(member_id, [])
+        if len(bucket) < 8:
+            bucket.append({"date": day.isoformat(), "role": role_name, "template": template_name})
     loads = {member.id: 0 for member in member_rows}
     conflicts: list[dict] = []
     day_members: dict[date, dict[int, list[int]]] = {}
@@ -669,6 +725,15 @@ def schedule_overview(session: Session, period_id: int) -> dict:
             )
     detail["loads"] = loads
     detail["conflicts"] = conflicts
+    detail["last_published"] = {
+        str(member_id): value.isoformat() for member_id, value in last_published.items()
+    }
+    detail["boundary_members"] = boundary_members
+    detail["member_history"] = member_history
+    detail["unavailabilities"] = [
+        {"member_id": member_id, "date": day.isoformat()}
+        for member_id, day in sorted(unavail, key=lambda item: (item[1], item[0]))
+    ]
     detail["members"] = [
         {
             "id": member.id,

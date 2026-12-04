@@ -6,7 +6,7 @@ from sqlalchemy import select
 from src.db.models import Assignment, Period, Publication
 from src.db.session import session_scope
 from src.services.csv_io import export_publication, import_publication
-from src.services.periods import publish, unpublish
+from src.services.periods import period_detail, publish, unpublish
 
 
 def test_publish_requires_mandatory_slots(app_env):
@@ -68,6 +68,8 @@ def test_publication_csv_roundtrip_preserves_assignments(seeded):
         session.flush()
         report = import_publication(session, content)
         assert report["created"]["assignments"] > 0
+        period = session.scalar(select(Period))
+        period_detail(session, period.id)
         imported = {
             (row.event.date.isoformat(), row.role.name, row.slot_index): (
                 row.member.name if row.member else None

@@ -45,12 +45,28 @@ def test_full_period_flow_through_the_api(client, seeded):
         1 for event in schedule["events"] for slot in event["slots"] if slot["mandatory"]
     )
     assert schedule["period"]["filled"] >= mandatory
-    first_slot = schedule["events"][0]["slots"][0]
-    members = client.get("/api/members").json()
+    first_event = schedule["events"][0]
+    first_slot = first_event["slots"][0]
+    members = schedule["members"]
+    unavailable = {
+        row["member_id"]
+        for row in schedule["unavailabilities"]
+        if row["date"] == first_event["date"]
+    }
+    busy = {
+        slot["member_id"]
+        for event in schedule["events"]
+        if event["date"] == first_event["date"]
+        for slot in event["slots"]
+        if slot["member_id"]
+    }
     target = next(
         member
         for member in members
         if member["id"] != first_slot["member_id"]
+        and member["load"] < member["max_shifts"]
+        and member["id"] not in busy
+        and member["id"] not in unavailable
         and any(role["id"] == first_slot["role_id"] for role in member["roles"])
     )
     patched = client.patch(

@@ -6,9 +6,10 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from src.db.models import Base
-from src.db.session import database_url
+from src.db.session import database_path, database_url
 
 config = context.config
+database_path().parent.mkdir(parents=True, exist_ok=True)
 config.set_main_option("sqlalchemy.url", database_url())
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

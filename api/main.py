@@ -84,6 +84,10 @@ def _outcome_dict(outcome) -> dict:
         "objective": outcome.objective,
         "diagnostics": [item.__dict__ for item in outcome.diagnostics],
         "continuity_warnings": outcome.continuity_warnings,
+        "assignments": {
+            f"{event_id}:{role_id}:{slot_index}": member_id
+            for (event_id, role_id, slot_index), member_id in outcome.assignments.items()
+        },
     }
 
 

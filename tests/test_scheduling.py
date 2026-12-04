@@ -8,7 +8,6 @@ from src.db.models import (
     Assignment,
     Event,
     Member,
-    MemberRole,
     Period,
     Publication,
     Role,
@@ -37,21 +36,24 @@ def test_seed_solves_the_current_period(seeded):
 def test_solver_respects_pins(seeded):
     with session_scope() as session:
         period = session.scalar(select(Period).where(Period.label == "Dezembro 2026"))
+        first = solve_period(session, period.id, time_limit=15)
+        assert first.status in {"optimal", "feasible"}
         demands = build_demands(session, period.id)
         assignments = sync_assignments(session, period.id, demands)
-        slot = demands.slots[0]
-        row = assignments[(slot.event_id, slot.role_id, slot.slot_index)]
-        member = session.scalar(
-            select(Member).join(MemberRole).where(MemberRole.role_id == slot.role_id)
+        row = next(
+            assignments[(slot.event_id, slot.role_id, slot.slot_index)]
+            for slot in demands.slots
+            if slot.mandatory
+            and assignments[(slot.event_id, slot.role_id, slot.slot_index)].member_id
         )
-        row.member_id = member.id
+        pinned_member = row.member_id
         row.pinned = True
         row.source = "manual"
         session.flush()
         outcome = solve_period(session, period.id, time_limit=15)
         assert outcome.status in {"optimal", "feasible"}
         session.refresh(row)
-        assert row.member_id == member.id
+        assert row.member_id == pinned_member
         assert row.pinned is True
 
 

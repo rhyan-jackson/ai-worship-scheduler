@@ -122,8 +122,8 @@ def render_period(session: Session, period_id: int, *, dpi: int = 170) -> dict:
         empty_style = FontFace(fill_color=(250, 250, 251), color=(160, 160, 160))
         event_count = len(period.events)
         usable = pdf.h - pdf.get_y() - 26
-        row_height = max(7.0, min(11.0, (usable - 7) / max(1, event_count)))
-        pdf.set_font("DejaVu", "", 8)
+        row_height = max(7.0, min(14.0, (usable - 7) / max(1, event_count)))
+        pdf.set_font("DejaVu", "", 8.5)
         with pdf.table(
             col_widths=widths,
             text_align=align,
@@ -153,7 +153,7 @@ def render_period(session: Session, period_id: int, *, dpi: int = 170) -> dict:
                             style=FontFace(
                                 fill_color=fill,
                                 color=_dark_text(member.color),
-                                size_pt=7.5,
+                                size_pt=8.5,
                             ),
                         )
                     else:

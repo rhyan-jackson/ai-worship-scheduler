@@ -5,7 +5,16 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..db.models import Assignment, CustomDemand, Event, Period, Publication, Template
+from ..db.models import (
+    Assignment,
+    CustomDemand,
+    Event,
+    Member,
+    Period,
+    Publication,
+    Template,
+    Unavailability,
+)
 from ..domain.schedule import DemandSet, Slot
 from .common import audit, get_setting, now_utc
 
@@ -472,6 +481,9 @@ def publish(session: Session, period_id: int, notes: str | None = None) -> Publi
             f"Há {len(missing)} vaga(s) obrigatória(s) em aberto. "
             f"Comece por {first.date:%d/%m/%Y} · {first.role_name} {first.slot_index}."
         )
+    violations = _publish_violations(session, period)
+    if violations:
+        raise ValueError("Publicação bloqueada: " + " ".join(violations[:4]))
     if period.publication:
         publication = period.publication
         publication.updated_at = now_utc()
@@ -496,6 +508,43 @@ def publish(session: Session, period_id: int, notes: str | None = None) -> Publi
         detail={"notes": notes},
     )
     return publication
+
+
+def _publish_violations(session: Session, period: Period) -> list[str]:
+    violations: list[str] = []
+    unavailable = {
+        (row.member_id, row.date)
+        for row in session.scalars(
+            select(Unavailability).where(
+                Unavailability.date >= period.start_date,
+                Unavailability.date <= period.end_date,
+            )
+        )
+    }
+    seen: dict[tuple[int, object], int] = {}
+    loads: dict[int, int] = {}
+    for event in period.events:
+        for assignment in event.assignments:
+            member = assignment.member
+            if not member:
+                continue
+            label = f"{member.name} em {event.date:%d/%m/%Y}"
+            if (member.id, event.date) in unavailable:
+                violations.append(f"{label} está indisponível.")
+            if not any(role.id == assignment.role_id for role in member.roles):
+                violations.append(f"{label} não tem o papel {assignment.role.name}.")
+            key = (member.id, event.date)
+            if key in seen and seen[key] != assignment.id:
+                violations.append(f"{label} aparece mais de uma vez no mesmo dia.")
+            seen[key] = assignment.id
+            loads[member.id] = loads.get(member.id, 0) + 1
+    for member_id, count in loads.items():
+        member = session.get(Member, member_id)
+        if member and count > member.max_shifts:
+            violations.append(
+                f"{member.name} tem {count} escalas no período, acima do limite de {member.max_shifts}."
+            )
+    return violations
 
 
 def unpublish(session: Session, period_id: int) -> None:

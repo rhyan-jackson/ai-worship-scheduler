@@ -92,6 +92,7 @@ PUBLICATION_FIELDS = [
     "member_name",
     "source",
     "pinned",
+    "mandatory",
 ]
 
 
@@ -314,6 +315,7 @@ def import_publication(session: Session, content: bytes) -> dict:
         "assignments": 0,
     }
     updated = {"assignments": 0}
+    demand_shape: dict[tuple[int, int], dict[str, int]] = {}
     for row in rows:
         label = row["period_label"].strip()
         start = date.fromisoformat(row["start_date"])
@@ -391,6 +393,10 @@ def import_publication(session: Session, content: bytes) -> dict:
                 Assignment.slot_index == int(row["slot_index"]),
             )
         )
+        shape = demand_shape.setdefault((event.id, role.id), {"total": 0, "mandatory": 0})
+        shape["total"] += 1
+        if str(row.get("mandatory", "")).lower() in {"1", "true", "sim"}:
+            shape["mandatory"] += 1
         if assignment is None:
             assignment = Assignment(
                 event_id=event.id,
@@ -407,6 +413,24 @@ def import_publication(session: Session, content: bytes) -> dict:
             assignment.source = row.get("source") or "import"
             assignment.pinned = str(row.get("pinned", "")).lower() in {"1", "true", "sim"}
             updated["assignments"] += 1
+    for (event_id, role_id), shape in demand_shape.items():
+        existing = session.scalar(
+            select(CustomDemand).where(
+                CustomDemand.event_id == event_id, CustomDemand.role_id == role_id
+            )
+        )
+        if existing:
+            existing.min_qty = shape["mandatory"]
+            existing.max_qty = shape["total"]
+        else:
+            session.add(
+                CustomDemand(
+                    event_id=event_id,
+                    role_id=role_id,
+                    min_qty=shape["mandatory"],
+                    max_qty=shape["total"],
+                )
+            )
     audit(session, "csv.import_publication", entity="csv", detail={"rows": len(rows)})
     session.flush()
     return {"preview": preview, "created": created, "updated": updated}

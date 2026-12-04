@@ -16,8 +16,13 @@ def backup(tag: str = "manual") -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     target = directory / f"app-{stamp}-{tag}.db"
-    with sqlite3.connect(source) as src, sqlite3.connect(target) as dst:
+    src = sqlite3.connect(source)
+    dst = sqlite3.connect(target)
+    try:
         src.backup(dst)
+    finally:
+        dst.close()
+        src.close()
     backups = sorted(directory.glob("app-*.db"))
     for old in backups[:-20]:
         old.unlink(missing_ok=True)
@@ -51,5 +56,7 @@ def restore(upload_path: Path) -> None:
     target = database_path()
     target.parent.mkdir(parents=True, exist_ok=True)
     reset_engine()
+    for suffix in ("-wal", "-shm"):
+        target.with_name(target.name + suffix).unlink(missing_ok=True)
     shutil.copy2(upload_path, target)
     reset_engine()

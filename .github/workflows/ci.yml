@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Python dependencies
+        run: uv sync --all-groups
+
+      - name: Lint
+        run: .venv/bin/python -m ruff check src api tests migrations
+
+      - name: Tests
+        run: .venv/bin/python -m pytest
+
+      - name: Frontend dependencies
+        run: cd web && npm ci
+
+      - name: Typecheck and build
+        run: |
+          cd web
+          npm run typecheck
+          npm run build
+
+      - name: Design detector
+        run: npx -y impeccable detect web/src --quiet
+
+      - name: Install Playwright
+        run: cd web && npx playwright install --with-deps chromium
+
+      - name: UI tests
+        run: cd web && npx playwright test
