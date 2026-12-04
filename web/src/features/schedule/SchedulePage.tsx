@@ -510,13 +510,13 @@ export function SchedulePage() {
               <tr>
                 <th
                   rowSpan={2}
-                  className="sticky left-0 top-0 z-30 w-[88px] border-b border-r border-line bg-sunken px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wide text-faint"
+                  className="sticky left-0 top-0 z-30 w-[104px] border-b border-r border-line bg-sunken px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wide text-faint"
                 >
-                  Data
+                  Dia · Data
                 </th>
                 <th
                   rowSpan={2}
-                  className="sticky left-[88px] top-0 z-30 w-[110px] border-b border-r border-line bg-sunken px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wide text-faint"
+                  className="sticky left-[104px] top-0 z-30 w-[132px] border-b border-r border-line bg-sunken px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wide text-faint"
                 >
                   Evento
                 </th>
@@ -547,12 +547,22 @@ export function SchedulePage() {
               {filteredEvents.map((event) => (
                 <tr key={event.id} className="group">
                   <td className="sticky left-0 z-10 border-b border-r border-line bg-surface px-2 py-1.5">
-                    <p className="num text-[11px] font-medium">{formatDate(event.date).slice(0, 5)}</p>
-                    <p className="text-[11px] text-faint">{event.weekday}</p>
+                    <p className="num text-[11px] font-medium">
+                      {event.weekday.slice(0, 3)} · {formatDate(event.date).slice(0, 5)}
+                    </p>
                   </td>
-                  <td className="sticky left-[88px] z-10 border-b border-r border-line bg-surface px-2 py-1.5">
-                    <p className="truncate text-[11px]">{event.template}</p>
-                    <p className="text-[11px] text-faint">{event.slots.length} vagas</p>
+                  <td className="sticky left-[104px] z-10 border-b border-r border-line bg-surface px-2 py-1.5">
+                    <p className="truncate text-[11px]" title={event.name ?? event.template ?? "Sem modelo"}>
+                      {event.name ?? event.template ?? "Sem modelo"}
+                    </p>
+                    <p className="flex items-center gap-1 text-[10px] text-faint">
+                      {event.origin !== "recurrence" ? (
+                        <span className={event.origin === "extra" ? "text-info" : "text-warning"}>
+                          {event.origin === "extra" ? "avulsa" : "mantida"}
+                        </span>
+                      ) : null}
+                      <span>{event.slots.length} vagas</span>
+                    </p>
                   </td>
                   {visibleColumns.flatMap((column) =>
                     Array.from({ length: column.count }, (_, index) => {

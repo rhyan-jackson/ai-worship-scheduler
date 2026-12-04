@@ -45,11 +45,13 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 
 ## Layout
 
-- Sidebar fixa de 208px com quatro áreas e Ferramentas no rodapé.
-- Top bar de 56px com período, status, salvamento e Publicações.
-- Status bar de 36px com vagas, conflitos, solver e versão.
+- Sidebar fixa de 216px com a trilha numerada de quatro etapas e a base no rodapé.
+- Cada etapa mostra um ponto de estado e um resumo curto ("10 datas", "0/30 vagas").
+- Top bar de 56px com período, status, intervalo e atalho para Publicar.
+- Status bar de 36px com vagas, conflitos, estado e versão.
 - Conteúdo com padding de 24px; grade ocupa a largura toda.
 - Inspetor lateral de 320px, recolhível; em 1024px vira sheet.
+- Período em duas colunas: formulário e datas à esquerda, 360px de ações à direita.
 - Em 390px: sidebar vira menu, grade rola na horizontal, edição desabilitada.
 
 ## Componentes
@@ -58,6 +60,11 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 - Secundário: superfície elevada com borda hairline.
 - Ícone: 32x32, sem fundo até hover.
 - Input: 32px, borda hairline, foco accent de 1px e ring suave.
+- Campo de data: texto com máscara `dd/mm/aaaa` e botão de calendário de 32px.
+- Calendário: popover de 268px em `surface-raised`, células de 32px, dia em Geist Mono,
+  hoje com ponto accent, selecionado com fundo accent, fora do intervalo a 40% e não clicável.
+- Data avulsa: borda esquerda `info` na lista e badge "avulsa"; data mantida por pino usa
+  badge "mantida" em `warning`.
 - Badge: 20px de altura, 4px de raio, ícone + texto.
 - Tabela: cabeçalho sunken fixo, linhas com borda inferior, hover `surface-raised`.
 - Célula de escala: pastel com texto escuro, pino à direita, alerta no canto.

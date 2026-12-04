@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarOff, Check, Pencil, Plus, Shield, Trash2, UserPlus, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useBootstrap, useSchedule, useUnavailabilities } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
 import { PageHeader } from "../../components/PageHeader";
@@ -8,6 +8,7 @@ import {
   Badge,
   Button,
   ConfirmDialog,
+  DatePicker,
   DialogShell,
   EmptyState,
   Field,
@@ -18,8 +19,14 @@ import {
   useToast,
 } from "../../components/ui";
 import { api } from "../../lib/api";
-import { cn, formatDate } from "../../lib/utils";
+import { cn, formatDate, isoDate, rangeDays } from "../../lib/utils";
 import type { Member } from "../../types";
+
+const WEEKDAY_LABEL = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+
+function weekdayIndex(iso: string) {
+  return (new Date(`${iso}T12:00:00`).getDay() + 6) % 7;
+}
 
 export function TeamPage() {
   const { periodId } = usePeriod();
@@ -32,17 +39,29 @@ export function TeamPage() {
   const [memberDialog, setMemberDialog] = useState<Member | "new" | null>(null);
   const [rolesOpen, setRolesOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Member | null>(null);
-  const [selectedMember, setSelectedMember] = useState<number | null>(null);
-  const [extraDate, setExtraDate] = useState("");
+  const [formMember, setFormMember] = useState<number | "">("");
+  const [formDate, setFormDate] = useState("");
+  const [formReason, setFormReason] = useState("");
+  const [showPast, setShowPast] = useState(false);
+  const [showOutside, setShowOutside] = useState(false);
 
   const members = schedule?.members ?? bootstrap?.members ?? [];
   const roles = bootstrap?.roles ?? [];
-  const events = schedule?.events ?? [];
-  const unavailableSet = new Set((unavailabilities ?? []).map((row) => `${row.member_id}:${row.date}`));
+  const period = schedule?.period ?? null;
+  const today = isoDate(new Date());
+
+  const unavailabilityRows = useMemo(
+    () => unavailabilities ?? [],
+    [unavailabilities],
+  );
+  const unavailableSet = useMemo(
+    () => new Set(unavailabilityRows.map((row) => `${row.member_id}:${row.date}`)),
+    [unavailabilityRows],
+  );
 
   useEffect(() => {
-    if (selectedMember === null && members.length > 0) setSelectedMember(members[0].id);
-  }, [members, selectedMember]);
+    if (formMember === "" && members.length > 0) setFormMember(members[0].id);
+  }, [members, formMember]);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
@@ -51,10 +70,20 @@ export function TeamPage() {
   };
 
   const toggleMutation = useMutation({
-    mutationFn: ({ memberId, date, unavailable }: { memberId: number; date: string; unavailable: boolean }) =>
-      api.setUnavailability({ member_id: memberId, date, unavailable }),
+    mutationFn: ({
+      memberId,
+      date,
+      unavailable,
+      reason,
+    }: {
+      memberId: number;
+      date: string;
+      unavailable: boolean;
+      reason?: string;
+    }) => api.setUnavailability({ member_id: memberId, date, unavailable, reason }),
     onSuccess: () => invalidate(),
-    onError: (error: Error) => toast.push({ title: "Falha na indisponibilidade", description: error.message, tone: "error" }),
+    onError: (error: Error) =>
+      toast.push({ title: "Falha na indisponibilidade", description: error.message, tone: "error" }),
   });
 
   const deleteMutation = useMutation({
@@ -64,17 +93,70 @@ export function TeamPage() {
       invalidate();
       toast.push({ title: "Membro excluído", tone: "success" });
     },
-    onError: (error: Error) => toast.push({ title: "Não foi possível excluir", description: error.message, tone: "error" }),
+    onError: (error: Error) =>
+      toast.push({ title: "Não foi possível excluir", description: error.message, tone: "error" }),
   });
 
+  const days = useMemo(() => {
+    if (!period) return [];
+    const all = rangeDays(period.start_date, period.end_date);
+    return showPast ? all : all.filter((day) => day >= today);
+  }, [period, showPast, today]);
+
+  const outsideRows = useMemo(() => {
+    if (!period) return [];
+    return unavailabilityRows.filter(
+      (row) => row.date < period.start_date || row.date > period.end_date,
+    );
+  }, [unavailabilityRows, period]);
+
   if (isLoading) return <div className="p-6"><Spinner /></div>;
+
+  const addUnavailability = () => {
+    if (formMember === "" || !formDate) return;
+    if (formDate < today) {
+      toast.push({ title: "Data no passado", description: "Escolha hoje ou uma data futura.", tone: "error" });
+      return;
+    }
+    toggleMutation.mutate(
+      {
+        memberId: Number(formMember),
+        date: formDate,
+        unavailable: true,
+        reason: formReason.trim() || undefined,
+      },
+      {
+        onSuccess: () => {
+          setFormDate("");
+          setFormReason("");
+          if (period && (formDate < period.start_date || formDate > period.end_date)) {
+            setShowOutside(true);
+          }
+        },
+      },
+    );
+  };
 
   return (
     <div className="pb-10">
       <PageHeader
         title="Equipe"
-        subtitle="Pessoas, papéis e indisponibilidades. O histórico e o solver usam o id do membro, então renomear é seguro."
-        meta={<span>{members.length} pessoas · {roles.length} papéis</span>}
+        subtitle="Quem pode servir, com que limite e em que dias não pode. O limite é por pessoa, a cada 30 dias, e o solver respeita."
+        meta={
+          <>
+            <span>{members.length} pessoas</span>
+            <span>·</span>
+            <span>{roles.length} papéis</span>
+            {period ? (
+              <>
+                <span>·</span>
+                <span className="num">
+                  {formatDate(period.start_date)} a {formatDate(period.end_date)}
+                </span>
+              </>
+            ) : null}
+          </>
+        }
         actions={
           <>
             <Button variant="secondary" onClick={() => setRolesOpen(true)}>
@@ -88,17 +170,21 @@ export function TeamPage() {
       />
 
       <div className="px-4 py-4 lg:px-6">
-        <section className="panel overflow-hidden">
+        <section className="panel mb-4 overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <h2 className="text-[13px] font-semibold">Membros</h2>
-            <span className="text-[11px] text-faint">Carga e limite do período selecionado</span>
+            <span className="text-[11px] text-faint">Carga em qualquer janela de 30 dias</span>
           </div>
           {members.length === 0 ? (
             <EmptyState
               icon={<Users size={26} />}
               title="Nenhum membro cadastrado"
               description="Adicione as pessoas que podem ser escaladas. Cada uma recebe uma cor estável no PDF."
-              action={<Button variant="primary" onClick={() => setMemberDialog("new")}>Adicionar membro</Button>}
+              action={
+                <Button variant="primary" onClick={() => setMemberDialog("new")}>
+                  Adicionar membro
+                </Button>
+              }
             />
           ) : (
             <div className="overflow-x-auto scroll-thin">
@@ -140,7 +226,7 @@ export function TeamPage() {
                         </div>
                       </td>
                       <td className="num px-3 py-2.5">
-                        {member.load}/{member.max_shifts}
+                        {member.window_load ?? member.load}/{member.max_shifts}
                       </td>
                       <td className="num px-3 py-2.5 text-muted">{member.max_shifts}</td>
                       <td className="px-3 py-2.5">
@@ -150,10 +236,20 @@ export function TeamPage() {
                       </td>
                       <td className="px-3 py-2.5">
                         <div className="flex justify-end gap-1">
-                          <Button size="icon" variant="ghost" aria-label={`Editar ${member.name}`} onClick={() => setMemberDialog(member)}>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Editar ${member.name}`}
+                            onClick={() => setMemberDialog(member)}
+                          >
                             <Pencil size={14} />
                           </Button>
-                          <Button size="icon" variant="ghost" aria-label={`Excluir ${member.name}`} onClick={() => setDeleteTarget(member)}>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Excluir ${member.name}`}
+                            onClick={() => setDeleteTarget(member)}
+                          >
                             <Trash2 size={14} />
                           </Button>
                         </div>
@@ -166,98 +262,198 @@ export function TeamPage() {
           )}
         </section>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <section className="panel">
-            <div className="border-b border-line px-4 py-2.5">
+        <section className="panel overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+            <div>
               <h2 className="text-[13px] font-semibold">Indisponibilidade</h2>
-              <p className="mt-0.5 text-[11px] text-faint">Clique em uma data para alternar o bloqueio.</p>
+              <p className="mt-0.5 text-[11px] text-faint">
+                Marque quem não pode em cada dia do período, ou adicione uma data fora dele.
+              </p>
             </div>
-            <div className="p-4">
-              <Field label="Membro">
-                <Select value={selectedMember ?? ""} onChange={(event) => setSelectedMember(Number(event.target.value))}>
-                  {members.map((member) => (
-                    <option key={member.id} value={member.id}>
-                      {member.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <div className="mt-3">
-                <Field label="Data fora do período">
-                  <div className="flex gap-2">
-                    <Input
-                      aria-label="Data fora do período"
-                      type="date"
-                      value={extraDate}
-                      onChange={(event) => setExtraDate(event.target.value)}
-                    />
-                    <Button
-                      variant="secondary"
-                      aria-label="Alternar indisponibilidade nesta data"
-                      disabled={!selectedMember || !extraDate}
-                      onClick={() => {
-                        if (!selectedMember) return;
-                        const marked = unavailableSet.has(`${selectedMember}:${extraDate}`);
-                        toggleMutation.mutate({ memberId: selectedMember, date: extraDate, unavailable: !marked });
-                        setExtraDate("");
-                      }}
-                    >
-                      <CalendarOff size={14} />
-                    </Button>
-                  </div>
-                </Field>
-              </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {unavailableSet.size > 0 ? (
+                <button
+                  type="button"
+                  aria-pressed={showOutside}
+                  onClick={() => setShowOutside((current) => !current)}
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1.5 rounded-[4px] border px-2 text-[11px]",
+                    showOutside
+                      ? "border-info/40 bg-info/10 text-info"
+                      : "border-line text-muted hover:text-ink",
+                  )}
+                >
+                  Fora do período ({outsideRows.length})
+                </button>
+              ) : null}
+              <label className="flex items-center gap-2 text-[11px] text-muted">
+                <input
+                  type="checkbox"
+                  checked={showPast}
+                  onChange={(event) => setShowPast(event.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--color-accent)]"
+                />
+                Mostrar dias passados
+              </label>
             </div>
-          </section>
+          </div>
 
-          <section className="panel">
-            <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-              <h2 className="text-[13px] font-semibold">Calendário do período</h2>
-              <span className="text-[11px] text-faint">
-                {selectedMember ? members.find((member) => member.id === selectedMember)?.name : "Escolha um membro"}
-              </span>
-            </div>
-            <div className="p-4">
-              {events.length === 0 ? (
-                <EmptyState title="Sem datas no período" description="Crie as datas na tela Período para marcar indisponibilidades." />
-              ) : (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                  {events.map((event) => {
-                    const marked = selectedMember ? unavailableSet.has(`${selectedMember}:${event.date}`) : false;
-                    return (
+          <div className="flex flex-wrap items-end gap-2 border-b border-line bg-sunken/40 px-4 py-3">
+            <Field label="Membro" className="w-[180px]">
+              <Select
+                value={formMember}
+                onChange={(event) => setFormMember(Number(event.target.value))}
+              >
+                {members.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Data" className="w-[190px]">
+              <DatePicker value={formDate} onChange={setFormDate} min={today} />
+            </Field>
+            <Field label="Motivo (opcional)" className="w-[220px]">
+              <Input
+                value={formReason}
+                onChange={(event) => setFormReason(event.target.value)}
+                placeholder="Viagem, trabalho"
+              />
+            </Field>
+            <Button
+              variant="secondary"
+              onClick={addUnavailability}
+              disabled={formMember === "" || !formDate || toggleMutation.isPending}
+            >
+              <Plus size={14} /> Adicionar
+            </Button>
+          </div>
+
+          {showOutside && outsideRows.length > 0 ? (
+            <div className="border-b border-info/20 bg-info/5 px-4 py-3">
+              <p className="text-[11px] font-medium text-info">Fora do período</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {outsideRows.map((row) => {
+                  const member = members.find((item) => item.id === row.member_id);
+                  return (
+                    <span
+                      key={row.id}
+                      className="inline-flex items-center gap-1.5 rounded-[4px] border border-info/30 bg-surface px-2 py-1 text-[11px]"
+                    >
+                      <span className="num">{formatDate(row.date)}</span>
+                      <span className="text-muted">{member?.name ?? `#${row.member_id}`}</span>
                       <button
-                        key={event.id}
                         type="button"
-                        disabled={!selectedMember}
+                        aria-label={`Remover indisponibilidade de ${member?.name ?? row.member_id} em ${formatDate(row.date)}`}
+                        className="text-faint hover:text-danger"
                         onClick={() =>
-                          selectedMember &&
                           toggleMutation.mutate({
-                            memberId: selectedMember,
-                            date: event.date,
-                            unavailable: !marked,
+                            memberId: row.member_id,
+                            date: row.date,
+                            unavailable: false,
                           })
                         }
-                        aria-pressed={marked}
-                        className={cn(
-                          "flex items-center justify-between rounded-[6px] border px-2.5 py-2 text-left text-xs transition-colors",
-                          marked
-                            ? "border-danger/40 bg-danger/10 text-danger"
-                            : "border-line bg-sunken text-muted hover:border-line-strong hover:text-ink",
-                        )}
                       >
-                        <span>
-                          <span className="num block text-[12px]">{formatDate(event.date)}</span>
-                          <span className="text-[11px] text-faint">{event.weekday} · {event.template}</span>
-                        </span>
-                        {marked ? <CalendarOff size={14} /> : <Check size={14} className="text-faint/50" />}
+                        <Trash2 size={12} />
                       </button>
-                    );
-                  })}
-                </div>
-              )}
+                    </span>
+                  );
+                })}
+              </div>
             </div>
-          </section>
-        </div>
+          ) : null}
+
+          {!period ? (
+            <EmptyState
+              title="Sem período selecionado"
+              description="Escolha um período na barra superior para ver os dias."
+              icon={<CalendarOff size={24} />}
+            />
+          ) : days.length === 0 ? (
+            <EmptyState
+              title="Nenhum dia à frente neste período"
+              description="Ligue “Mostrar dias passados” para conferir o que já foi marcado."
+            />
+          ) : (
+            <div className="overflow-x-auto scroll-thin">
+              <table className="w-full min-w-max border-separate border-spacing-0 text-[11px]">
+                <thead>
+                  <tr>
+                    <th className="sticky left-0 z-20 w-[136px] border-b border-r border-line bg-sunken px-3 py-1.5 text-left font-medium uppercase tracking-wide text-faint">
+                      Membro
+                    </th>
+                    {days.map((day) => (
+                      <th
+                        key={day}
+                        className={cn(
+                          "w-[30px] border-b border-line bg-sunken py-1 text-center font-normal",
+                          weekdayIndex(day) >= 5 ? "text-muted" : "text-faint",
+                          day.endsWith("-01") && "border-l border-l-line-strong",
+                        )}
+                        title={formatDate(day)}
+                      >
+                        <span className="block text-[8px] uppercase">{WEEKDAY_LABEL[weekdayIndex(day)]}</span>
+                        <span className="num block text-[10px]">{day.slice(8, 10)}</span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {members.map((member) => (
+                    <tr key={member.id}>
+                      <th
+                        scope="row"
+                        className="sticky left-0 z-10 border-b border-r border-line bg-surface px-3 py-1 text-left font-normal"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{ background: member.color }}
+                          />
+                          <span className="truncate text-[12px]">{member.name}</span>
+                        </span>
+                      </th>
+                      {days.map((day) => {
+                        const marked = unavailableSet.has(`${member.id}:${day}`);
+                        const past = day < today;
+                        const disabled = past && !marked;
+                        return (
+                          <td
+                            key={day}
+                            className={cn("border-b border-line p-0", day.endsWith("-01") && "border-l border-l-line-strong")}
+                          >
+                            <button
+                              type="button"
+                              aria-label={`${member.name} em ${formatDate(day)}`}
+                              aria-pressed={marked}
+                              disabled={disabled}
+                              onClick={() =>
+                                toggleMutation.mutate({
+                                  memberId: member.id,
+                                  date: day,
+                                  unavailable: !marked,
+                                })
+                              }
+                              className={cn(
+                                "flex h-7 w-[30px] items-center justify-center transition-colors",
+                                marked && "bg-danger/25 text-danger hover:bg-danger/35",
+                                !marked && !disabled && "text-transparent hover:bg-raised hover:text-faint",
+                                disabled && "cursor-not-allowed text-transparent",
+                              )}
+                            >
+                              {marked ? <CalendarOff size={12} /> : <Check size={12} />}
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </div>
 
       <MemberDialog
@@ -323,7 +519,8 @@ function MemberDialog({
         ? api.updateMember(member.id, { name, role_ids: roleIds, max_shifts: maxShifts, active })
         : api.createMember({ name, role_ids: roleIds, max_shifts: maxShifts, active }),
     onSuccess: onSaved,
-    onError: (error: Error) => toast.push({ title: "Não foi possível salvar", description: error.message, tone: "error" }),
+    onError: (error: Error) =>
+      toast.push({ title: "Não foi possível salvar", description: error.message, tone: "error" }),
   });
 
   return (
@@ -345,7 +542,11 @@ function MemberDialog({
     >
       <div className="flex flex-col gap-3">
         <Field label="Nome">
-          <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nome do voluntário" />
+          <Input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Nome do voluntário"
+          />
         </Field>
         <Field label="Papéis">
           <div className="grid grid-cols-2 gap-1.5">
@@ -382,7 +583,7 @@ function MemberDialog({
           </div>
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Limite de escalas">
+          <Field label="Limite a cada 30 dias">
             <Input
               type="number"
               min={0}
@@ -419,7 +620,8 @@ function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
       setName("");
       invalidate();
     },
-    onError: (error: Error) => toast.push({ title: "Falha ao criar papel", description: error.message, tone: "error" }),
+    onError: (error: Error) =>
+      toast.push({ title: "Falha ao criar papel", description: error.message, tone: "error" }),
   });
 
   const renameMutation = useMutation({
@@ -428,17 +630,24 @@ function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
       setEditing(null);
       invalidate();
     },
-    onError: (error: Error) => toast.push({ title: "Falha ao renomear", description: error.message, tone: "error" }),
+    onError: (error: Error) =>
+      toast.push({ title: "Falha ao renomear", description: error.message, tone: "error" }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.deleteRole(id),
     onSuccess: () => invalidate(),
-    onError: (error: Error) => toast.push({ title: "Papel em uso", description: error.message, tone: "error" }),
+    onError: (error: Error) =>
+      toast.push({ title: "Papel em uso", description: error.message, tone: "error" }),
   });
 
   return (
-    <DialogShell open={open} onOpenChange={onOpenChange} title="Papéis" description="Papéis são a base da demanda e da elegibilidade.">
+    <DialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Papéis"
+      description="Papéis são a base da demanda e da elegibilidade."
+    >
       <div className="flex flex-col gap-2">
         {roles.map((role) => (
           <div key={role.id} className="flex items-center gap-2 rounded-[6px] border border-line px-3 py-2">
@@ -456,10 +665,20 @@ function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
             ) : (
               <>
                 <span className="flex-1 text-[13px]">{role.name}</span>
-                <Button size="icon" variant="ghost" onClick={() => setEditing({ id: role.id, name: role.name })} aria-label={`Renomear ${role.name}`}>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => setEditing({ id: role.id, name: role.name })}
+                  aria-label={`Renomear ${role.name}`}
+                >
                   <Pencil size={14} />
                 </Button>
-                <Button size="icon" variant="ghost" onClick={() => deleteMutation.mutate(role.id)} aria-label={`Excluir ${role.name}`}>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => deleteMutation.mutate(role.id)}
+                  aria-label={`Excluir ${role.name}`}
+                >
                   <Trash2 size={14} />
                 </Button>
               </>

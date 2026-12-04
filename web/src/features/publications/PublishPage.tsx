@@ -1,8 +1,20 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, FileImage, FileText, History, Link2, LockOpen, Table2 } from "lucide-react";
+import {
+  ArrowDownToLine,
+  Check,
+  CircleAlert,
+  ExternalLink,
+  FileImage,
+  FileText,
+  History,
+  Link2,
+  Lock,
+  LockOpen,
+  Table2,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { usePublications } from "../../app/queries";
+import { useBootstrap, usePublications, useSchedule } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
 import { PageHeader } from "../../components/PageHeader";
 import {
@@ -15,17 +27,50 @@ import {
   useToast,
 } from "../../components/ui";
 import { api } from "../../lib/api";
-import { cn, contrastText, formatDate, formatDateTime, plural } from "../../lib/utils";
+import { cn, contrastText, formatDate, formatDateTime, plural, useMediaQuery } from "../../lib/utils";
 import type { Publication } from "../../types";
 
-export function PublicationsPage() {
+export function PublishPage() {
   const { data: publications, isLoading } = usePublications();
-  const { setPeriodId } = usePeriod();
+  const { data: bootstrap } = useBootstrap();
+  const { periodId, setPeriodId } = usePeriod();
+  const { data: schedule } = useSchedule(periodId);
+  const desktop = useMediaQuery("(min-width: 1024px)");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [detail, setDetail] = useState<Publication | null>(null);
   const [unpublishTarget, setUnpublishTarget] = useState<Publication | null>(null);
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: ["publications"] });
+    queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
+    queryClient.invalidateQueries({ queryKey: ["schedule"] });
+  };
+
+  const publishMutation = useMutation({
+    mutationFn: () => api.publish(periodId as number),
+    onSuccess: () => {
+      invalidateAll();
+      toast.push({ title: "Período publicado", tone: "success" });
+    },
+    onError: (error: Error) =>
+      toast.push({ title: "Publicação bloqueada", description: error.message, tone: "error" }),
+  });
+
+  const exportMutation = useMutation({
+    mutationFn: () => api.exportPeriod(periodId as number),
+    onSuccess: (result) => {
+      invalidateAll();
+      toast.push({
+        title: "Documento gerado",
+        description: result.png,
+        tone: "success",
+      });
+    },
+    onError: (error: Error) =>
+      toast.push({ title: "Falha ao exportar", description: error.message, tone: "error" }),
+  });
 
   const unpublishMutation = useMutation({
     mutationFn: (periodId: number) => api.unpublish(periodId),
@@ -46,15 +91,95 @@ export function PublicationsPage() {
 
   if (isLoading) return <div className="p-6"><Spinner /></div>;
 
+  const period = schedule?.period ?? bootstrap?.periods.find((item) => item.id === periodId) ?? null;
+  const filled = period?.filled ?? 0;
+  const total = period?.total ?? 0;
+  const conflicts = schedule?.conflicts?.length ?? 0;
+  const published = period?.status === "published";
+  const checks = [
+    { ok: Boolean(period && (period.event_count ?? 0) > 0), label: `${period?.event_count ?? 0} datas no período` },
+    { ok: total > 0 && filled === total, label: `${filled}/${total} vagas preenchidas` },
+    { ok: conflicts === 0, label: plural(conflicts, "conflito", "conflitos") },
+    { ok: published, label: published ? "publicado" : "ainda não publicado" },
+  ];
+
   return (
     <div className="pb-10">
       <PageHeader
-        title="Publicações"
-        subtitle="O arquivo dos períodos fechados. A cadeia de publicações é o histórico que o solver usa para conectar escalas."
-        meta={<span>{plural(publications?.length ?? 0, "publicação", "publicações")}</span>}
+        title="Publicar"
+        subtitle="Feche o período, gere o documento oficial e guarde o histórico. A cadeia de publicações é o que o solver usa para conectar escalas."
+        meta={
+          <>
+            <span>{period?.label ?? "sem período"}</span>
+            <span>·</span>
+            <span>{plural(publications?.length ?? 0, "publicação", "publicações")}</span>
+          </>
+        }
       />
 
       <div className="px-4 py-4 lg:px-6">
+        <section className="panel mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+            <h2 className="text-[13px] font-semibold">Período selecionado</h2>
+            <Badge tone={published ? "success" : "neutral"}>
+              {published ? "Publicado" : "Rascunho"}
+            </Badge>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 p-4">
+            <ul className="flex min-w-[240px] flex-1 flex-col gap-1.5">
+              {checks.map((check) => (
+                <li key={check.label} className="flex items-center gap-2 text-[12px]">
+                  {check.ok ? (
+                    <Check size={13} className="text-success" />
+                  ) : (
+                    <CircleAlert size={13} className="text-warning" />
+                  )}
+                  <span className={check.ok ? "text-muted" : "text-ink"}>{check.label}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                disabled={!periodId || exportMutation.isPending}
+                onClick={() => exportMutation.mutate()}
+              >
+                <ArrowDownToLine size={14} /> {exportMutation.isPending ? "Gerando…" : "PDF e PNG"}
+              </Button>
+              {!desktop ? (
+                <span className="self-center text-[11px] text-faint">
+                  Publicar e despublicar no desktop
+                </span>
+              ) : published ? (
+                <Button
+                  variant="danger"
+                  disabled={!periodId || unpublishMutation.isPending}
+                  onClick={() =>
+                    period &&
+                    setUnpublishTarget(
+                      publications?.find((item) => item.period_id === period.id) ?? null,
+                    )
+                  }
+                >
+                  <LockOpen size={14} /> Despublicar
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  disabled={!periodId || publishMutation.isPending}
+                  onClick={() => publishMutation.mutate()}
+                >
+                  <Lock size={14} /> {publishMutation.isPending ? "Publicando…" : "Publicar"}
+                </Button>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <div className="flex items-center justify-between pb-2">
+          <h2 className="text-[13px] font-semibold">Períodos publicados</h2>
+          <span className="text-[11px] text-faint">PDF, PNG e CSV de cada um</span>
+        </div>
         {!publications || publications.length === 0 ? (
           <div className="panel">
             <EmptyState

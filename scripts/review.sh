@@ -14,10 +14,12 @@ cd ..
   echo
   echo "## O que verificar"
   echo
-  echo "1. A grade de Escala está legível e as cores de membro permanecem estáveis."
-  echo "2. O inspetor mostra elegibilidade, última escala publicada e o aviso de continuidade sem bloquear."
-  echo "3. Período, Equipe, Modelos, Publicações e Ferramentas mantêm a mesma densidade e hierarquia."
-  echo "4. O PDF/PNG do período inteiro continua legível e sem nomes cortados."
+  echo "1. A trilha Período, Equipe, Escala, Publicar mostra o estado de cada etapa."
+  echo "2. Período: rascunho, datas avulsas com tag, recorrência vazia em período novo, calendário do campo de data."
+  echo "3. Equipe: grade de indisponibilidade, dias passados ocultos e entradas fora do período."
+  echo "4. Escala: coluna Dia · Data e coluna Evento com nome avulso."
+  echo "5. Publicar: checklist, publicação e histórico no mesmo lugar."
+  echo "6. O PDF/PNG do período inteiro continua legível, com dia da semana e nome avulso."
   echo
   echo "## Arquivos"
   echo

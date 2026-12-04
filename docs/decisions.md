@@ -97,3 +97,67 @@ Contexto: o output precisa de acentos, um layout só e PNG sem um segundo render
 Decisão: fpdf2 com DejaVu Sans embarcada, A4 paisagem, cabeçalho repetido e pypdfium2 para o PNG. O renderer lê o banco, nunca um CSV intermediário.
 
 Consequências: o documento oficial e o PNG saem da mesma composição. A fonte da interface continua Geist; a do PDF é DejaVu para garantir cobertura e simplicidade.
+
+## 2026-12-04 - Fluxo em quatro etapas
+
+Contexto: seis abas no mesmo nível não diziam onde o usuário estava nem o que faltava para publicar.
+
+Decisão: a navegação vira uma trilha de Período, Equipe, Escala e Publicar, com o estado real de cada etapa. Modelos e Ferramentas viram base, no rodapé. Publicações deixa de ser aba e passa a viver em Publicar.
+
+Consequências: cada etapa prova que está pronta com dado do servidor. A tela de Publicar reúne checklist, publicação e histórico.
+
+## 2026-12-04 - Período é rascunho, o resto é imediato
+
+Contexto: o usuário alternou entre salvar tudo e salvar nada, e a dúvida era o que sairia perdido.
+
+Decisão: o Período tem Salvar em lote e um diálogo de saída com "Ficar", "Sair sem salvar" e "Salvar e sair". Equipe e Escala continuam persistindo no clique.
+
+Consequências: a lista de datas do Período é prévia até o clique, com contagem de criação e remoção. O `beforeunload` cobre o fechamento da aba.
+
+## 2026-12-04 - Um limite só: N por 30 dias
+
+Contexto: a janela rolante editável e o limite por membro diziam coisas parecidas e brigavam.
+
+Decisão: `periods.limit_days` fica fixo em 30 e some da interface; `members.max_shifts` passa a ser o limite em qualquer janela de 30 dias. A edição manual usa a mesma janela do solver.
+
+Consequências: o solver, a edição manual, o diagnóstico e a publicação concordam. Um período de 60 dias não soma dois limites.
+
+## 2026-12-04 - Recorrência declarativa com preservação
+
+Contexto: "Gerar datas" criava e nunca removia, então a tela escondia o que estava desmarcado.
+
+Decisão: as datas seguem a recorrência e as avulsas. Data que sai da recorrência é removida, exceto quando tem pino ou troca manual: nesse caso sobrevive com `origin="kept"` e badge "mantida". A remoção é imediata na prévia, com desfazer pelo próprio Salvar.
+
+Consequências: `periods.recurrence` guarda os dias escolhidos. A migration faz backfill a partir das datas existentes.
+
+## 2026-12-04 - Data avulsa com nome livre
+
+Contexto: culto especial não tem modelo, e criar um modelo na base só para isso suja a lista.
+
+Decisão: `events.template_id` aceita nulo e `events.name` guarda o nome livre. A data sem modelo abre o editor de papéis e aparece na grade como o nome dado.
+
+Consequências: PDF, CSV e grade mostram o nome; a demanda vem só de exceções.
+
+## 2026-12-04 - Equipe em grade e fora do período visível
+
+Contexto: escolher um membro e clicar em cartões de data escondia o todo, e data fora do período sumia.
+
+Decisão: grade de membros por dias do período, com formulário de membro e data para qualquer dia a partir de hoje. Dias passados ficam atrás de um "Mostrar dias passados" e só podem ser limpos. Entradas fora do período ficam atrás de "Fora do período (N)".
+
+Consequências: nada desaparece sem aviso; a grade mostra o período inteiro.
+
+## 2026-12-04 - Campo de data próprio
+
+Contexto: `<input type="date">` segue o locale do navegador e não garante `dd/mm/aaaa`.
+
+Decisão: componente com máscara `dd/mm/aaaa` e calendário em popover Radix, sem dependência nova. Teclado com setas, Home/End, PageUp/PageDown, Enter e Esc; célula de hoje com ponto, selecionado com accent.
+
+Consequências: o formato é do app, não do navegador. O campo aceita digitação e calendário.
+
+## 2026-12-04 - Erro 500 ao salvar
+
+Contexto: "Não foi possível salvar Erro 500" impedia fechar o período.
+
+Decisão: `audit()` serializa o detalhe com `default=str`, porque o payload carrega `date`.
+
+Consequências: nenhum endpoint que audita datas devolve 500. Coberto por teste.

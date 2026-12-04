@@ -9,6 +9,7 @@ export type Member = {
   active: boolean;
   roles: Role[];
   load: number;
+  window_load?: number;
 };
 
 export type TemplateRule = {
@@ -35,6 +36,7 @@ export type PeriodSummary = {
   full_participation: boolean;
   limit_days: number;
   continuity_weight: "low" | "medium" | "high";
+  recurrence: Record<string, number>;
   published_at: string | null;
   updated_at: string | null;
   notes: string | null;
@@ -65,12 +67,16 @@ export type CustomDemand = {
   note: string | null;
 };
 
+export type EventOrigin = "recurrence" | "extra" | "kept";
+
 export type ScheduleEvent = {
   id: number;
   date: string;
   weekday: string;
-  template_id: number;
-  template: string;
+  template_id: number | null;
+  template: string | null;
+  name: string | null;
+  origin: EventOrigin;
   custom_demands: CustomDemand[];
   slots: Slot[];
 };

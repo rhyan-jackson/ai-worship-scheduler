@@ -32,9 +32,10 @@ make import-legacy
 
 ## O que a interface cobre
 
+- **Período**: intervalo por duração ou ponto a ponto, recorrência semanal, datas avulsas com nome livre, exceções de demanda e ajustes do solver. A tela é um rascunho com Salvar.
+- **Equipe**: membros, papéis, limite por pessoa, grade de indisponibilidade do período e datas fora dele.
 - **Escala**: resolver, revisar, editar célula, fixar, desfazer/refazer, publicar e exportar.
-- **Período**: intervalo, recorrência semanal, datas avulsas, exceções de demanda e regras.
-- **Equipe**: membros, papéis, limite de escalas e indisponibilidades.
+- **Publicar**: checklist do período, publicação, PDF/PNG/CSV e histórico.
 - **Modelos**: demanda base de cada tipo de culto.
 - **Publicações**: histórico, PDF, PNG, CSV e despublicação.
 - **Ferramentas**: identidade da igreja, CSV de ida e volta, backups e restauração.
@@ -46,11 +47,16 @@ Desktop é o alvo de edição. No celular a escala é somente leitura.
 - Um membro só assume papel que possui.
 - Ninguém é escalado em data indisponível.
 - No máximo uma vaga por dia.
-- Limite de escalas por janela de dias.
+- Limite de N escalas por membro em qualquer janela de 30 dias, com N definido na Equipe.
 - Participação total, quando ligada.
 - Pinos são respeitados em qualquer re-resolução.
 - Continuidade entre períodos é uma preferência: repetir alguém em eventos próximos é permitido, mas entra no custo da função objetivo.
 - Publicar bloqueia vagas obrigatórias abertas, indisponibilidade, dupla escala no dia e limite excedido.
+
+## Fluxo
+
+Período, Equipe, Escala e Publicar, nessa ordem, com o estado de cada etapa visível na navegação.
+O Período é rascunho e pede confirmação ao sair sem salvar; o resto persiste no clique.
 
 ## Dados e saída
 

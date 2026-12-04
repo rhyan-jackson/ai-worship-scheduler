@@ -387,6 +387,8 @@ export function useToast() {
   return context;
 }
 
+export { DatePicker } from "./DatePicker";
+
 export function Spinner({ label = "Carregando" }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 text-xs text-muted" role="status">

@@ -38,7 +38,6 @@ export function ToolsPage() {
   const [churchName, setChurchName] = useState("");
   const [churchSubtitle, setChurchSubtitle] = useState("");
   const [fullParticipation, setFullParticipation] = useState(true);
-  const [limitDays, setLimitDays] = useState(30);
   const [continuity, setContinuity] = useState("medium");
 
   const [table, setTable] = useState("members");
@@ -54,7 +53,6 @@ export function ToolsPage() {
     setChurchName(settings.church_name ?? "");
     setChurchSubtitle(settings.church_subtitle ?? "");
     setFullParticipation((settings.default_full_participation ?? "true") === "true");
-    setLimitDays(Number(settings.default_limit_days ?? 30));
     setContinuity(settings.default_continuity_weight ?? "medium");
   }, [bootstrap?.settings]);
 
@@ -64,7 +62,6 @@ export function ToolsPage() {
         church_name: churchName,
         church_subtitle: churchSubtitle,
         default_full_participation: String(fullParticipation),
-        default_limit_days: String(limitDays),
         default_continuity_weight: continuity,
       }),
     onSuccess: () => {
@@ -133,18 +130,16 @@ export function ToolsPage() {
             <Field label="Subtítulo">
               <Input value={churchSubtitle} onChange={(event) => setChurchSubtitle(event.target.value)} />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Janela padrão (dias)">
-                <Input type="number" min={0} value={limitDays} onChange={(event) => setLimitDays(Number(event.target.value))} />
-              </Field>
-              <Field label="Continuidade padrão">
-                <Select value={continuity} onChange={(event) => setContinuity(event.target.value)}>
-                  <option value="low">Baixo</option>
-                  <option value="medium">Médio</option>
-                  <option value="high">Alto</option>
-                </Select>
-              </Field>
-            </div>
+            <Field
+              label="Continuidade padrão"
+              hint="Quanto o solver evita repetir a mesma pessoa em cultos seguidos."
+            >
+              <Select value={continuity} onChange={(event) => setContinuity(event.target.value)}>
+                <option value="low">Baixo</option>
+                <option value="medium">Médio</option>
+                <option value="high">Alto</option>
+              </Select>
+            </Field>
             <Switch checked={fullParticipation} onCheckedChange={setFullParticipation} label="Exigir participação total por padrão" />
             <Button variant="primary" className="self-start" onClick={() => saveSettings.mutate()} disabled={saveSettings.isPending}>
               <Check size={14} /> Salvar configurações

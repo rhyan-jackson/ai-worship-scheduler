@@ -39,8 +39,7 @@ test("review packet screenshots", async ({ page }) => {
   await page.screenshot({ path: `${OUT}/09-mobile-390.png` });
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Publicar" }).click();
-  await page.waitForTimeout(250);
+  await page.goto("/publicar");
+  await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}/10-publicar-1440.png` });
 });

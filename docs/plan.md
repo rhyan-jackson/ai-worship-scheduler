@@ -7,6 +7,8 @@
 
 **Execução:** fases 0 a 5 implementadas em `feat/ui`. `make check` e `make ui-check` verdes. Pacote de revisão em `out/review/latest/`. Falta aprovação para merge na `main` e tag `v1.0`.
 
+**Revisão de UX (04/12/2026):** fluxo em quatro etapas, Período como rascunho com Salvar, limite único de 30 dias, recorrência declarativa, data avulsa com nome livre, Equipe em grade e campo de data próprio. Decisões em `docs/decisions.md`.
+
 ## 1. Resumo
 
 O projeto sai de um fluxo de CLI e CSV, no qual o usuário edita constantes, roda um script, edita a saída à mão e gera um PDF, para um app web local com SQLite, UI completa e output estilizado.
