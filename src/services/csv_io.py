@@ -169,7 +169,9 @@ def export_table(session: Session, table: str) -> tuple[str, bytes]:
                     "id": event.id,
                     "period_id": event.period_id,
                     "date": event.date.isoformat(),
-                    "template": event.template.name,
+                    "template": event.template.name if event.template else "",
+                    "name": event.name or "",
+                    "origin": event.origin,
                 }
             )
     elif table == "custom_demands":
@@ -228,7 +230,9 @@ def export_publication(session: Session, period_id: int) -> tuple[str, bytes]:
                     "start_date": period.start_date.isoformat(),
                     "end_date": period.end_date.isoformat(),
                     "event_date": event.date.isoformat(),
-                    "event_template": event.template.name,
+                    "event_template": event.template.name if event.template else "",
+                    "event_name": event.name or "",
+                    "event_origin": event.origin,
                     "base_role": assignment.role.name,
                     "role": assignment.role.name,
                     "slot_index": assignment.slot_index,
@@ -340,12 +344,16 @@ def import_publication(session: Session, content: bytes) -> dict:
             session.add(role)
             session.flush()
             created["roles"] += 1
-        template = session.scalar(select(Template).where(Template.name == row["event_template"]))
-        if template is None:
-            template = Template(name=row["event_template"])
-            session.add(template)
-            session.flush()
-            created["templates"] += 1
+        template_name = (row.get("event_template") or "").strip()
+        template = None
+        if template_name:
+            template = session.scalar(select(Template).where(Template.name == template_name))
+            if template is None:
+                template = Template(name=template_name)
+                session.add(template)
+                session.flush()
+                created["templates"] += 1
+        event_name = (row.get("event_name") or "").strip() or None
         event = session.scalar(
             select(Event).where(
                 Event.period_id == period.id, Event.date == date.fromisoformat(row["event_date"])
@@ -355,7 +363,9 @@ def import_publication(session: Session, content: bytes) -> dict:
             event = Event(
                 period_id=period.id,
                 date=date.fromisoformat(row["event_date"]),
-                template_id=template.id,
+                template_id=template.id if template else None,
+                name=event_name,
+                origin=row.get("event_origin") or ("recurrence" if template else "extra"),
             )
             session.add(event)
             session.flush()
@@ -589,18 +599,33 @@ def import_table(session: Session, table: str, content: bytes) -> dict:
                 created += 1
         elif table == "events":
             period = session.get(Period, int(row["period_id"])) if row.get("period_id") else None
-            template = session.scalar(select(Template).where(Template.name == row["template"]))
-            if not period or not template:
+            template_name = (row.get("template") or "").strip()
+            template = (
+                session.scalar(select(Template).where(Template.name == template_name))
+                if template_name
+                else None
+            )
+            if not period or (template_name and not template):
                 continue
             day = date.fromisoformat(row["date"])
             existing = session.scalar(
                 select(Event).where(Event.period_id == period.id, Event.date == day)
             )
             if existing:
-                existing.template_id = template.id
+                existing.template_id = template.id if template else None
+                existing.name = (row.get("name") or "").strip() or None
+                existing.origin = row.get("origin") or existing.origin
                 updated += 1
             else:
-                session.add(Event(period_id=period.id, date=day, template_id=template.id))
+                session.add(
+                    Event(
+                        period_id=period.id,
+                        date=day,
+                        template_id=template.id if template else None,
+                        name=(row.get("name") or "").strip() or None,
+                        origin=row.get("origin") or ("recurrence" if template else "extra"),
+                    )
+                )
                 created += 1
         elif table == "custom_demands":
             event = session.get(Event, int(row["event_id"])) if row.get("event_id") else None

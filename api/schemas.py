@@ -15,6 +15,12 @@ class PeriodCreate(BaseModel):
     continuity_weight: str | None = None
 
 
+class EventExtra(BaseModel):
+    date: date
+    template_id: int | None = None
+    name: str | None = None
+
+
 class PeriodUpdate(BaseModel):
     label: str | None = None
     start_date: date | None = None
@@ -22,6 +28,8 @@ class PeriodUpdate(BaseModel):
     full_participation: bool | None = None
     limit_days: int | None = Field(default=None, ge=0)
     continuity_weight: str | None = None
+    recurrence: dict[int, int] | None = None
+    extras: list[EventExtra] | None = None
 
 
 class GenerateBody(BaseModel):
@@ -30,11 +38,13 @@ class GenerateBody(BaseModel):
 
 class EventCreate(BaseModel):
     date: date
-    template_id: int
+    template_id: int | None = None
+    name: str | None = None
 
 
 class EventUpdate(BaseModel):
-    template_id: int
+    template_id: int | None = None
+    name: str | None = None
 
 
 class CustomDemandBody(BaseModel):

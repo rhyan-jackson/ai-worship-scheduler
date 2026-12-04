@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from ..db.models import Assignment, Event, Member, Period, Role, Template, Unavailability
 from ..domain.schedule import Diagnostic, MemberInput, Slot, SolveOutcome
 from .common import audit, member_color
-from .periods import build_demands, get_period, sync_assignments
+from .periods import WINDOW_DAYS, build_demands, get_period, sync_assignments
 
 CONTINUITY_SCALE = {"low": 4, "medium": 10, "high": 20}
 
@@ -41,6 +41,34 @@ def _unavailabilities(session: Session, start: date, end: date) -> set[tuple[int
         select(Unavailability).where(Unavailability.date >= start, Unavailability.date <= end)
     ).all()
     return {(row.member_id, row.date) for row in rows}
+
+
+
+def window_peak(dates: list[date], window: int = WINDOW_DAYS) -> int:
+    """Largest number of assignments inside any `window`-day span."""
+    ordered = sorted(set(dates))
+    best = 0
+    for start in ordered:
+        end = start + timedelta(days=window)
+        count = sum(1 for day in ordered if start <= day <= end)
+        if count > best:
+            best = count
+    return best
+
+
+def window_peak_at(dates: list[date], day: date, window: int = WINDOW_DAYS) -> int:
+    """Largest count in a window of `window` days that contains `day`."""
+    ordered = sorted(set(dates))
+    candidates = {day} | {
+        item for item in ordered if day - timedelta(days=window) <= item <= day
+    }
+    best = 0
+    for start in candidates:
+        end = start + timedelta(days=window)
+        count = sum(1 for item in ordered if start <= item <= end)
+        if count > best:
+            best = count
+    return best
 
 
 def published_history(
@@ -432,7 +460,7 @@ def solve_period(session: Session, period_id: int, *, time_limit: float = 20.0) 
         unavailable,
         history,
         prior_events,
-        limit_days=period.limit_days,
+        limit_days=WINDOW_DAYS,
         full_participation=period.full_participation,
         continuity_weight=period.continuity_weight,
         pinned=pinned,
@@ -540,7 +568,7 @@ def _relaxation_diagnostics(
             unavailable,
             history,
             prior_events,
-            limit_days=period.limit_days,
+            limit_days=WINDOW_DAYS,
             full_participation=period.full_participation,
             continuity_weight=period.continuity_weight,
             pinned=pinned,
@@ -605,19 +633,20 @@ def save_manual_assignment(
         ).all()
         if same_day:
             raise ValueError(f"{member.name} já está escalado em {day:%d/%m/%Y}.")
-        other_load = session.scalar(
-            select(__import__("sqlalchemy").func.count())
-            .select_from(Assignment)
-            .join(Event, Assignment.event_id == Event.id)
-            .where(
-                Assignment.member_id == member.id,
-                Assignment.id != assignment.id,
-                Event.period_id == assignment.event.period_id,
+        other_days = list(
+            session.scalars(
+                select(Event.date)
+                .join(Assignment, Assignment.event_id == Event.id)
+                .where(
+                    Assignment.member_id == member.id,
+                    Assignment.id != assignment.id,
+                )
             )
-        ) or 0
-        if other_load >= member.max_shifts:
+        )
+        if window_peak_at(other_days + [day], day) > member.max_shifts:
             raise ValueError(
-                f"{member.name} já atingiu o limite de {member.max_shifts} escalas no período."
+                f"{member.name} já tem {member.max_shifts} escalas em 30 dias perto de "
+                f"{day:%d/%m/%Y}."
             )
     assignment.member_id = member_id
     assignment.source = "manual"
@@ -665,19 +694,25 @@ def schedule_overview(session: Session, period_id: int) -> dict:
         {row["member_id"] for row in raw if prior_events and row["date"] == prior_events[-1]}
     )
     history_rows = session.execute(
-        select(Assignment.member_id, Event.date, Role.name, Template.name)
+        select(Assignment.member_id, Event.date, Role.name, Template.name, Event.name)
         .join(Event, Assignment.event_id == Event.id)
         .join(Period, Event.period_id == Period.id)
         .join(Role, Assignment.role_id == Role.id)
-        .join(Template, Event.template_id == Template.id)
+        .outerjoin(Template, Event.template_id == Template.id)
         .where(Period.status == "published", Assignment.member_id.is_not(None))
         .order_by(Event.date.desc())
     ).all()
     member_history: dict[int, list[dict]] = {}
-    for member_id, day, role_name, template_name in history_rows:
+    for member_id, day, role_name, template_name, event_name in history_rows:
         bucket = member_history.setdefault(member_id, [])
         if len(bucket) < 8:
-            bucket.append({"date": day.isoformat(), "role": role_name, "template": template_name})
+            bucket.append(
+                {
+                    "date": day.isoformat(),
+                    "role": role_name,
+                    "template": template_name or event_name or "Culto",
+                }
+            )
     loads = {member.id: 0 for member in member_rows}
     conflicts: list[dict] = []
     day_members: dict[date, dict[int, list[int]]] = {}
@@ -712,18 +747,28 @@ def schedule_overview(session: Session, period_id: int) -> dict:
                         "message": f"Membro escalado mais de uma vez em {day:%d/%m/%Y}.",
                     }
                 )
+    window_loads = {
+        member.id: window_peak(
+            [day for day, members_on_day in day_members.items() if member.id in members_on_day]
+        )
+        for member in member_rows
+    }
     for member in member_rows:
-        if loads.get(member.id, 0) > member.max_shifts:
+        if window_loads.get(member.id, 0) > member.max_shifts:
             conflicts.append(
                 {
                     "type": "over_limit",
                     "assignment_id": None,
                     "event_id": None,
                     "member_id": member.id,
-                    "message": f"{member.name} passou do limite ({loads[member.id]}/{member.max_shifts}).",
+                    "message": (
+                        f"{member.name} passou do limite "
+                        f"({window_loads[member.id]}/{member.max_shifts} em 30 dias)."
+                    ),
                 }
             )
     detail["loads"] = loads
+    detail["window_loads"] = window_loads
     detail["conflicts"] = conflicts
     detail["last_published"] = {
         str(member_id): value.isoformat() for member_id, value in last_published.items()
@@ -742,6 +787,7 @@ def schedule_overview(session: Session, period_id: int) -> dict:
             "max_shifts": member.max_shifts,
             "active": member.active,
             "load": loads.get(member.id, 0),
+            "window_load": window_loads.get(member.id, 0),
             "roles": [{"id": role.id, "name": role.name} for role in member.roles],
         }
         for member in member_rows

@@ -76,7 +76,6 @@ def seed(session: Session, *, reset: bool = False) -> dict:
         "church_name": "Igreja Esperança",
         "church_subtitle": "Escala de voluntários",
         "default_full_participation": "true",
-        "default_limit_days": "30",
         "default_continuity_weight": "medium",
     }
     for key, value in settings.items():
@@ -128,6 +127,7 @@ def seed(session: Session, *, reset: bool = False) -> dict:
         full_participation=True,
         limit_days=30,
         continuity_weight="medium",
+        recurrence=f'{{"2": {templates["Quarta"].id}, "6": {templates["Domingo"].id}}}',
     )
     session.add(previous)
     session.flush()
@@ -151,6 +151,7 @@ def seed(session: Session, *, reset: bool = False) -> dict:
         full_participation=True,
         limit_days=30,
         continuity_weight="medium",
+        recurrence=f'{{"2": {templates["Quarta"].id}, "6": {templates["Domingo"].id}}}',
     )
     session.add(current)
     session.flush()

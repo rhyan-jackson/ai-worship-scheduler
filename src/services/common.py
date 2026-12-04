@@ -14,7 +14,6 @@ DEFAULT_SETTINGS = {
     "church_name": "Igreja",
     "church_subtitle": "Escala de voluntários",
     "default_full_participation": "true",
-    "default_limit_days": "30",
     "default_continuity_weight": "medium",
 }
 
@@ -77,7 +76,7 @@ def audit(
             period_id=period_id,
             action=action,
             entity=entity,
-            detail_json=json.dumps(detail, ensure_ascii=False) if detail else None,
+            detail_json=json.dumps(detail, ensure_ascii=False, default=str) if detail else None,
             created_at=now_utc(),
         )
     )

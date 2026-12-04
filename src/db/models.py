@@ -95,6 +95,7 @@ class Period(Base):
     full_participation: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     limit_days: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
     continuity_weight: Mapped[str] = mapped_column(String(10), default="medium", nullable=False)
+    recurrence: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
     published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
@@ -113,7 +114,11 @@ class Event(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     period_id: Mapped[int] = mapped_column(ForeignKey("periods.id", ondelete="CASCADE"))
     date: Mapped[date] = mapped_column(Date, nullable=False)
-    template_id: Mapped[int] = mapped_column(ForeignKey("templates.id", ondelete="RESTRICT"))
+    template_id: Mapped[int | None] = mapped_column(
+        ForeignKey("templates.id", ondelete="RESTRICT"), nullable=True
+    )
+    name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    origin: Mapped[str] = mapped_column(String(20), default="recurrence", nullable=False)
 
     period: Mapped[Period] = relationship(back_populates="events")
     template: Mapped[Template] = relationship(lazy="joined")

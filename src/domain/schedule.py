@@ -21,7 +21,7 @@ class Slot:
     role_name: str
     slot_index: int
     mandatory: bool
-    template_id: int
+    template_id: int | None
     event_order: int
 
 

@@ -9,6 +9,7 @@ from src.services.backups import backup
 from src.services.csv_io import export_publication
 from src.services.periods import (
     add_event,
+    apply_draft,
     build_demands,
     create_period,
     delete_event,
@@ -18,6 +19,7 @@ from src.services.periods import (
     list_periods,
     period_detail,
     publish,
+    recurrence_map,
     set_custom_demand,
     unpublish,
     update_event,
@@ -66,7 +68,27 @@ def get_period_detail(period_id: int, session: SessionDep) -> dict:
 
 @router.patch("/periods/{period_id}")
 def patch_period(period_id: int, body: PeriodUpdate, session: SessionDep) -> dict:
-    period = update_period(session, period_id, **body.model_dump(exclude_unset=True))
+    if body.recurrence is not None or body.extras is not None:
+        current = get_period(session, period_id)
+        period = apply_draft(
+            session,
+            period_id,
+            label=body.label or current.label,
+            start_date=body.start_date or current.start_date,
+            end_date=body.end_date or current.end_date,
+            full_participation=(
+                current.full_participation
+                if body.full_participation is None
+                else body.full_participation
+            ),
+            continuity_weight=body.continuity_weight or current.continuity_weight,
+            recurrence=(
+                body.recurrence if body.recurrence is not None else recurrence_map(current)
+            ),
+            extras=[extra.model_dump() for extra in (body.extras or [])],
+        )
+    else:
+        period = update_period(session, period_id, **body.model_dump(exclude_unset=True))
     return {"id": period.id, "status": period.status}
 
 
@@ -83,14 +105,14 @@ def post_generate(period_id: int, body: GenerateBody, session: SessionDep) -> di
 
 @router.post("/periods/{period_id}/events", status_code=201)
 def post_event(period_id: int, body: EventCreate, session: SessionDep) -> dict:
-    event = add_event(session, period_id, body.date, body.template_id)
+    event = add_event(session, period_id, body.date, body.template_id, body.name)
     return {"id": event.id, "date": event.date.isoformat()}
 
 
 @router.patch("/events/{event_id}")
 def patch_event(event_id: int, body: EventUpdate, session: SessionDep) -> dict:
-    event = update_event(session, event_id, body.template_id)
-    return {"id": event.id, "template_id": event.template_id}
+    event = update_event(session, event_id, body.template_id, body.name)
+    return {"id": event.id, "template_id": event.template_id, "name": event.name}
 
 
 @router.delete("/events/{event_id}", status_code=204)

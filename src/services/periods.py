@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import date, timedelta
 
 from sqlalchemy import select
@@ -19,6 +20,24 @@ from ..domain.schedule import DemandSet, Slot
 from .common import audit, get_setting, now_utc
 
 WEEKDAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
+WINDOW_DAYS = 30
+
+
+def recurrence_map(period: Period) -> dict[int, int]:
+    try:
+        raw = json.loads(period.recurrence or "{}")
+    except ValueError:
+        return {}
+    result: dict[int, int] = {}
+    for key, value in raw.items():
+        try:
+            weekday = int(key)
+            template_id = int(value)
+        except (TypeError, ValueError):
+            continue
+        if 0 <= weekday <= 6 and template_id:
+            result[weekday] = template_id
+    return result
 
 
 def period_to_dict(period: Period, *, filled: int = 0, total: int = 0) -> dict:
@@ -32,6 +51,7 @@ def period_to_dict(period: Period, *, filled: int = 0, total: int = 0) -> dict:
         "full_participation": period.full_participation,
         "limit_days": period.limit_days,
         "continuity_weight": period.continuity_weight,
+        "recurrence": recurrence_map(period),
         "published_at": period.published_at.isoformat() if period.published_at else None,
         "updated_at": publication.updated_at.isoformat() if publication else None,
         "notes": publication.notes if publication else None,
@@ -99,7 +119,6 @@ def create_period(
         raise ValueError("O rótulo do período é obrigatório.")
     _validate_range(start_date, end_date)
     defaults_full = get_setting(session, "default_full_participation") == "true"
-    defaults_limit = int(get_setting(session, "default_limit_days") or 30)
     defaults_weight = get_setting(session, "default_continuity_weight") or "medium"
     weight = continuity_weight or defaults_weight
     if weight not in {"low", "medium", "high"}:
@@ -110,8 +129,9 @@ def create_period(
         end_date=end_date,
         status="draft",
         full_participation=defaults_full if full_participation is None else full_participation,
-        limit_days=max(0, defaults_limit if limit_days is None else limit_days),
+        limit_days=WINDOW_DAYS,
         continuity_weight=weight,
+        recurrence="{}",
     )
     session.add(period)
     session.flush()
@@ -136,7 +156,7 @@ def update_period(session: Session, period_id: int, **fields) -> Period:
     if fields.get("full_participation") is not None:
         period.full_participation = bool(fields["full_participation"])
     if fields.get("limit_days") is not None:
-        period.limit_days = max(0, int(fields["limit_days"]))
+        period.limit_days = WINDOW_DAYS
     if fields.get("continuity_weight") is not None:
         if fields["continuity_weight"] not in {"low", "medium", "high"}:
             raise ValueError("Peso de continuidade inválido.")
@@ -165,6 +185,141 @@ def delete_period(session: Session, period_id: int) -> None:
         session, "period.delete", entity="period", detail={"id": period_id, "label": period.label}
     )
     session.delete(period)
+
+
+def _is_protected(session: Session, event: Event) -> bool:
+    return any(
+        assignment.pinned or assignment.source == "manual" for assignment in event.assignments
+    )
+
+
+def _desired_events(
+    period: Period, recurrence: dict[int, int], extras: list[dict]
+) -> dict[date, tuple[int | None, str | None, str]]:
+    desired: dict[date, tuple[int | None, str | None, str]] = {}
+    current = period.start_date
+    while current <= period.end_date:
+        template_id = recurrence.get(current.weekday())
+        if template_id:
+            desired[current] = (template_id, None, "recurrence")
+        current += timedelta(days=1)
+    for extra in extras:
+        day = extra["date"]
+        if day < period.start_date or day > period.end_date:
+            raise ValueError(f"A data avulsa {day:%d/%m/%Y} precisa estar dentro do período.")
+        name = (extra.get("name") or "").strip() or None
+        template_id = extra.get("template_id")
+        if not template_id and not name:
+            raise ValueError(f"Dê um nome para a data avulsa de {day:%d/%m/%Y}.")
+        desired[day] = (template_id, name, "extra")
+    return desired
+
+
+def apply_draft(
+    session: Session,
+    period_id: int,
+    *,
+    label: str,
+    start_date: date,
+    end_date: date,
+    full_participation: bool,
+    continuity_weight: str,
+    recurrence: dict[int, int],
+    extras: list[dict],
+) -> Period:
+    """Save the whole period form in one transaction.
+
+    Dates follow the recurrence plus the extra dates. A date that leaves the
+    recurrence survives only when it carries a pin or a manual swap; those keep
+    `origin="kept"` so the preview and the next save agree.
+    """
+    period = get_period(session, period_id)
+    label = label.strip()
+    if not label:
+        raise ValueError("O rótulo do período é obrigatório.")
+    _validate_range(start_date, end_date)
+    if continuity_weight not in {"low", "medium", "high"}:
+        raise ValueError("Peso de continuidade inválido.")
+    template_ids = set(session.scalars(select(Template.id)).all())
+    clean_recurrence: dict[int, int] = {}
+    for key, value in (recurrence or {}).items():
+        weekday = int(key)
+        if not 0 <= weekday <= 6:
+            raise ValueError("Dia da semana inválido na recorrência.")
+        if not value:
+            continue
+        if int(value) not in template_ids:
+            raise ValueError("Modelo inválido na recorrência.")
+        clean_recurrence[weekday] = int(value)
+
+    if period.status == "published":
+        _assert_no_published_overlap(session, start_date, end_date, exclude_id=period.id)
+
+    period.label = label
+    period.start_date = start_date
+    period.end_date = end_date
+    period.full_participation = bool(full_participation)
+    period.continuity_weight = continuity_weight
+    period.limit_days = WINDOW_DAYS
+    period.recurrence = json.dumps(
+        {str(key): value for key, value in sorted(clean_recurrence.items())}
+    )
+    session.flush()
+
+    desired = _desired_events(period, clean_recurrence, extras)
+    kept: set[date] = set()
+    for event in list(period.events):
+        target = desired.get(event.date)
+        if target is not None:
+            template_id, name, origin = target
+            event.template_id = template_id
+            event.name = name
+            event.origin = origin
+            kept.add(event.date)
+            continue
+        protected = _is_protected(session, event)
+        if protected and period.start_date <= event.date <= period.end_date:
+            event.origin = "kept"
+            kept.add(event.date)
+        elif protected:
+            raise ValueError(
+                f"A data {event.date:%d/%m/%Y} tem pino ou troca manual e ficaria fora do "
+                "período. Remova o pino antes de mudar o intervalo."
+            )
+        else:
+            session.delete(event)
+    for day, (template_id, name, origin) in desired.items():
+        if day in kept:
+            continue
+        session.add(
+            Event(
+                period_id=period.id,
+                date=day,
+                template_id=template_id,
+                name=name,
+                origin=origin,
+            )
+        )
+    session.flush()
+    session.expire(period, ["events"])
+    demands = build_demands(session, period.id)
+    sync_assignments(session, period.id, demands)
+    if period.status == "published":
+        _touch_publication(session, period)
+    audit(
+        session,
+        "period.apply",
+        period_id=period.id,
+        entity="period",
+        detail={
+            "label": label,
+            "start_date": start_date,
+            "end_date": end_date,
+            "recurrence": clean_recurrence,
+            "extras": [extra["date"] for extra in extras],
+        },
+    )
+    return period
 
 
 def generate_events(session: Session, period_id: int, weekdays: dict[int, int]) -> list[Event]:
@@ -200,15 +355,30 @@ def generate_events(session: Session, period_id: int, weekdays: dict[int, int]) 
     return created
 
 
-def add_event(session: Session, period_id: int, day: date, template_id: int) -> Event:
+def add_event(
+    session: Session,
+    period_id: int,
+    day: date,
+    template_id: int | None = None,
+    name: str | None = None,
+) -> Event:
     period = get_period(session, period_id)
     if day < period.start_date or day > period.end_date:
         raise ValueError("A data precisa estar dentro do período.")
     if session.scalar(select(Event).where(Event.period_id == period_id, Event.date == day)):
         raise ValueError(f"Já existe um evento em {day:%d/%m/%Y}.")
-    if not session.get(Template, template_id):
+    if template_id is not None and not session.get(Template, template_id):
         raise ValueError("Modelo não encontrado.")
-    event = Event(period_id=period_id, date=day, template_id=template_id)
+    clean_name = (name or "").strip() or None
+    if template_id is None and not clean_name:
+        raise ValueError("Dê um nome para a data avulsa.")
+    event = Event(
+        period_id=period_id,
+        date=day,
+        template_id=template_id,
+        name=clean_name,
+        origin="extra",
+    )
     session.add(event)
     session.flush()
     audit(
@@ -221,13 +391,19 @@ def add_event(session: Session, period_id: int, day: date, template_id: int) -> 
     return event
 
 
-def update_event(session: Session, event_id: int, template_id: int) -> Event:
+def update_event(
+    session: Session,
+    event_id: int,
+    template_id: int | None = None,
+    name: str | None = None,
+) -> Event:
     event = session.get(Event, event_id)
     if not event:
         raise ValueError("Evento não encontrado.")
-    if not session.get(Template, template_id):
+    if template_id is not None and not session.get(Template, template_id):
         raise ValueError("Modelo não encontrado.")
     event.template_id = template_id
+    event.name = (name or "").strip() or None
     audit(
         session, "event.update", period_id=event.period_id, entity="event", detail={"id": event_id}
     )
@@ -296,7 +472,7 @@ def build_demands(session: Session, period_id: int) -> DemandSet:
     slots: list[Slot] = []
     for order, event in enumerate(events):
         overrides = {row.role_id: row for row in event.custom_demands}
-        rules = {rule.role_id: rule for rule in event.template.rules}
+        rules = {rule.role_id: rule for rule in event.template.rules} if event.template else {}
         role_ids = set(rules) | set(overrides)
         role_names = {}
         for role_id in role_ids:
@@ -387,7 +563,9 @@ def period_detail(session: Session, period_id: int) -> dict:
                 "date": event.date.isoformat(),
                 "weekday": WEEKDAYS[event.date.weekday()],
                 "template_id": event.template_id,
-                "template": event.template.name,
+                "template": event.template.name if event.template else None,
+                "name": event.name,
+                "origin": event.origin,
                 "custom_demands": [
                     {
                         "id": row.id,

@@ -111,8 +111,8 @@ def render_period(session: Session, period_id: int, *, dpi: int = 170) -> dict:
         pdf.cell(0, 12, "Nenhuma vaga neste período.", align="C")
         used_members = []
     else:
-        date_width = 20
-        event_width = 24
+        date_width = 24
+        event_width = 32
         slot_width = max(9, (effective_width - date_width - event_width) / len(columns))
         widths = (date_width, event_width) + tuple(slot_width for _ in columns)
         align = ("LEFT", "LEFT") + ("CENTER",) * len(columns)
@@ -121,8 +121,8 @@ def render_period(session: Session, period_id: int, *, dpi: int = 170) -> dict:
         )
         empty_style = FontFace(fill_color=(250, 250, 251), color=(160, 160, 160))
         event_count = len(period.events)
-        usable = pdf.h - pdf.get_y() - 26
-        row_height = max(7.0, min(14.0, (usable - 7) / max(1, event_count)))
+        usable = pdf.h - pdf.get_y() - 34
+        row_height = max(6.5, min(11.0, (usable - 7) / max(1, event_count)))
         pdf.set_font("DejaVu", "", 8.5)
         with pdf.table(
             col_widths=widths,
@@ -133,16 +133,19 @@ def render_period(session: Session, period_id: int, *, dpi: int = 170) -> dict:
             borders_layout="SINGLE_TOP_LINE",
         ) as table:
             header = table.row()
-            header.cell("Data")
+            header.cell("Dia · Data")
             header.cell("Evento")
             for _role_id, role_name, slot_index in columns:
                 header.cell(f"{role_name} {slot_index}")
             for event in sorted(period.events, key=lambda item: item.date):
                 row = table.row()
                 row.cell(
-                    f"{event.date:%d/%m} {WEEKDAY_SHORT[event.date.weekday()]}",
+                    f"{WEEKDAY_SHORT[event.date.weekday()].capitalize()} · {event.date:%d/%m}",
                 )
-                row.cell(event.template.name)
+                label = event.name or (event.template.name if event.template else "Culto")
+                if event.origin != "recurrence":
+                    label = f"{label} (avulsa)"
+                row.cell(label)
                 for role_id, _role_name, slot_index in columns:
                     assignment = assignments.get((event.id, role_id, slot_index))
                     member = members.get(assignment.member_id) if assignment else None
@@ -159,6 +162,9 @@ def render_period(session: Session, period_id: int, *, dpi: int = 170) -> dict:
                     else:
                         row.cell("-", style=empty_style)
 
+        if pdf.get_y() + 22 > pdf.h - pdf.b_margin:
+            pdf.add_page()
+        pdf.set_auto_page_break(auto=False)
         pdf.ln(4)
         pdf.set_font("DejaVu", "B", 7.5)
         pdf.set_text_color(90, 90, 90)
@@ -184,6 +190,7 @@ def render_period(session: Session, period_id: int, *, dpi: int = 170) -> dict:
             pdf.cell(width - 4, 4, label)
             x += width
         pdf.set_y(y + 6)
+        pdf.set_auto_page_break(auto=True, margin=14)
 
     pdf.output(str(pdf_path))
 
