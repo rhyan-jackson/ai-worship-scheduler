@@ -18,12 +18,16 @@ class ServiceSolver:
         members: List[Member],
         demands: List[RoleDemand],
         unavailabilities: Set[Tuple[int, date]],
+        history: Dict[int, List[date]] = None,
         limit_days: int = 30,
+        require_full_participation: bool = True,
     ):
         self.members = members
         self.demands = demands
         self.unavailabilities = unavailabilities
+        self.history = history or {}
         self.limit_days = limit_days
+        self.require_full_participation = require_full_participation
         self.model = cp_model.CpModel()
         self.shifts = {}  # Map: (member_idx, demand_idx) -> cp_model.BoolVar
 
@@ -46,6 +50,9 @@ class ServiceSolver:
         self._add_daily_uniqueness_constraints()
         self._add_rolling_window_constraints()
         self._add_base_role_uniqueness_constraints()
+
+        if self.require_full_participation:
+            self._add_full_participation_constraints()
 
         # Objective (Soft Constraints)
         self._set_objective()
@@ -184,46 +191,84 @@ class ServiceSolver:
                     if len(shift_vars) > 1:
                         self.model.Add(sum(shift_vars) <= 1)
 
+    def _add_full_participation_constraints(self):
+        """
+        Adds Hard Constraints ensuring every available member is used at least once.
+
+        Logic:
+        - A member is considered "available" when they have at least one assignment
+          variable X[m, d] (i.e., competent for some demand on a date they are not
+          marked unavailable).
+        - For each such member, add constraint: sum(all X[m, *]) >= 1
+        - This guarantees full participation, spreading the load so that a few
+          volunteers are not overloaded while others stay idle.
+        """
+        all_demands = range(len(self.demands))
+
+        for m_id, member in enumerate(self.members):
+            shift_vars = self._get_member_shifts(m_id, all_demands)
+            if shift_vars:
+                self.model.Add(sum(shift_vars) >= 1)
+
     def _add_rolling_window_constraints(self):
         """
         Adds Hard Constraints for fatigue management (Rolling Window).
 
         Logic:
-        - Sliding window of 30 days.
-        - For each member 'm' and each day 't':
-        - Consider a window [t, t+30].
+        - Sliding window of limit_days (default 30).
+        - For every day from limit_days before the first demand to the last demand:
+        - Check window [current_date, current_date + limit_days]
         - Sum all shifts X[m, d] where demand 'd' is within this window.
-        - Constraint: window_sum <= member.max_shifts
+        - Add historical shifts in this window.
+        - Constraint: past_shifts + new_shifts <= member.max_shifts
         """
+        if not self.demands:
+            return
+
+        from datetime import timedelta
+
+        demand_dates = set(demand.date for demand in self.demands)
+        min_date = min(demand_dates)
+        max_date = max(demand_dates)
+        
+        # We only care about historical dates that occurred STRICTLY BEFORE the scheduling period
+        # to avoid double-counting if regenerating a schedule.
+        filtered_history = {}
+        for m_id, dates in self.history.items():
+            filtered_history[m_id] = [d for d in dates if d < min_date]
+
+        start_eval_date = min_date - timedelta(days=self.limit_days)
+        end_eval_date = max_date
 
         demand_by_date = {}
         for dmnd_id, demand in enumerate(self.demands):
             if demand.date not in demand_by_date:
                 demand_by_date[demand.date] = []
-
             demand_by_date[demand.date].append(dmnd_id)
 
-        def date_inside_delta(start_date, check_date, limit_days) -> bool:
-            diff = (check_date - start_date).days
-            return 0 <= diff <= limit_days
+        current_date = start_eval_date
+        while current_date <= end_eval_date:
+            window_end = current_date + timedelta(days=self.limit_days)
 
-        sorted_dates = sorted(demand_by_date.keys())
-
-        for reference_date in sorted_dates:
-            inside_timedelta = filter(
-                lambda x: date_inside_delta(reference_date, x, self.limit_days),
-                sorted_dates,
-            )
-
-            dmnd_ids = set()
-            for peripheral_date in inside_timedelta:
-                for dmnd_id in demand_by_date[peripheral_date]:
-                    dmnd_ids.add(dmnd_id)
+            dmnd_ids_in_window = set()
+            for d_date, d_ids in demand_by_date.items():
+                if current_date <= d_date <= window_end:
+                    dmnd_ids_in_window.update(d_ids)
 
             for m_id, member in enumerate(self.members):
-                shift_vars = self._get_member_shifts(m_id, dmnd_ids)
-                if shift_vars:
-                    self.model.Add(sum(shift_vars) <= member.max_shifts)
+                past_shifts_count = 0
+                if member.id in filtered_history:
+                    for past_date in filtered_history[member.id]:
+                        if current_date <= past_date <= window_end:
+                            past_shifts_count += 1
+
+                shift_vars = self._get_member_shifts(m_id, dmnd_ids_in_window)
+                if shift_vars or past_shifts_count > 0:
+                    available_capacity = max(0, member.max_shifts - past_shifts_count)
+                    if shift_vars:
+                        self.model.Add(sum(shift_vars) <= available_capacity)
+
+            current_date += timedelta(days=1)
 
     def _set_objective(self):
         """
@@ -272,7 +317,7 @@ class ServiceSolver:
 
         if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
             logger.warning("No feasible solution found.")
-            return []
+            return pd.DataFrame()
 
         # Extract results
         schedule = []
@@ -300,8 +345,8 @@ class ServiceSolver:
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
 
-    members, demands, unavailabilities = load_data()
-    solver = ServiceSolver(members, demands, unavailabilities)
+    members, demands, unavailabilities, history = load_data()
+    solver = ServiceSolver(members, demands, unavailabilities, history)
     solver.build_model()
     shifts = solver.solve()
 

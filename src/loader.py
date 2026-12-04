@@ -1,6 +1,6 @@
 import logging
 from datetime import date
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Set, Tuple, Optional
 
 import pandas as pd
 
@@ -36,7 +36,7 @@ class DataLoader:
 
         members = []
         fingerprint_map = {}
-        df = pd.read_csv(filepath)
+        df = pd.read_csv(filepath, comment="#")
 
         for _, row in df.iterrows():
             raw_name = str(row[self.cols.NAME]).strip()
@@ -85,7 +85,7 @@ class DataLoader:
             )
             return set()
 
-        df = pd.read_csv(filepath)
+        df = pd.read_csv(filepath, comment="#")
         df = parse_dates_safely(df, self.cols.DATE)
 
         unavailabilities = set()
@@ -118,7 +118,7 @@ class DataLoader:
         if not filepath.exists():
             raise FileNotFoundError(f"File not found: {filepath}")
 
-        df = pd.read_csv(filepath)
+        df = pd.read_csv(filepath, comment="#")
         grouped = df.groupby(self.cols.EVENT_TEMPLATE)
 
         templates = {}
@@ -151,7 +151,7 @@ class DataLoader:
         if not filepath.exists():
             raise FileNotFoundError(f"File not found: {filepath}")
 
-        df = pd.read_csv(filepath)
+        df = pd.read_csv(filepath, comment="#")
         df = parse_dates_safely(df, self.cols.DATE)
 
         events = []
@@ -224,7 +224,48 @@ class DataLoader:
         # Logic to be implemented
         return demands
 
-    def load_all(self) -> Tuple[List[Member], List[RoleDemand], Set[Tuple[int, date]]]:
+    def load_history(self, fingerprint_map: Dict[str, int]) -> Dict[int, List[date]]:
+        """
+        Loads past schedule to ensure continuity in rolling constraints.
+        Checks data/history.csv first, then out/schedule_solution.csv as fallback.
+        """
+        filepath = self.config.data_dir / self.config.history_file
+        if not filepath.exists():
+            filepath = self.config.out_dir / self.config.output_file
+            if not filepath.exists():
+                logger.info("No history file found. Assuming fresh start.")
+                return {}
+
+        try:
+            df = pd.read_csv(filepath, comment="#")
+            # The exported schedule has columns like 'date', 'event', 'role', 'member_name', 'member_id'
+            # Let's ensure the date column is properly parsed
+            df = parse_dates_safely(df, self.cols.DATE)
+            
+            history: Dict[int, List[date]] = {}
+            for _, row in df.iterrows():
+                raw_name = str(row.get(self.cols.MEMBER_NAME, ""))
+                if not raw_name:
+                    continue
+                    
+                search_key = get_key_fingerprint(raw_name)
+                if search_key not in fingerprint_map:
+                    continue
+                    
+                member_id = fingerprint_map[search_key]
+                day = row[self.cols.DATE]
+                
+                if member_id not in history:
+                    history[member_id] = []
+                history[member_id].append(day)
+                
+            logger.info(f"Loaded history from {filepath.name} for {len(history)} members.")
+            return history
+        except Exception as e:
+            logger.warning(f"Failed to load history from {filepath.name}: {e}")
+            return {}
+
+    def load_all(self) -> Tuple[List[Member], List[RoleDemand], Set[Tuple[int, date]], Dict[int, List[date]]]:
         """
         Orchestrates the loading of all project data.
 
@@ -242,17 +283,19 @@ class DataLoader:
 
         base_demands = self.build_standard_schedule(events_list, templates_map)
         final_demands = self.apply_custom_overrides(base_demands)
+        
+        history = self.load_history(fingerprint_map)
 
         logger.info(
             f"Data load complete. Members: {len(members_list)}, "
             f"Demands: {len(final_demands)}"
         )
-        return members_list, final_demands, unavailability_map
+        return members_list, final_demands, unavailability_map, history
 
 
 def load_data(
-    config: AppConfig | None = None,
-) -> Tuple[List[Member], List[RoleDemand], Set[Tuple[int, date]]]:
+    config: Optional[AppConfig] = None,
+) -> Tuple[List[Member], List[RoleDemand], Set[Tuple[int, date]], Dict[int, List[date]]]:
     """
     Wrapper function for backward compatibility.
     """

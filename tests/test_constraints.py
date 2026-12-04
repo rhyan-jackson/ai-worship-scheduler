@@ -48,8 +48,11 @@ class TestSolverConstraints(unittest.TestCase):
         """
         solver = ServiceSolver(members, demands, unavailabilities)
         solver.build_model()
-        status = solver.solve()
-        return status == expected_status
+        solution = solver.solve()
+        is_feasible = not solution.empty
+        if expected_status == cp_model.INFEASIBLE:
+            return not is_feasible
+        return is_feasible
 
     def test_min_quantity_constraint_insufficient_members(self):
         """
@@ -65,7 +68,7 @@ class TestSolverConstraints(unittest.TestCase):
             RoleDemand(
                 date=date(2025, 10, 27),
                 event_type="Service",
-                role="Bass",
+                role="Bass", base_role="Bass",
                 min_qty=2,  # <--- Requires 2
                 max_qty=2,
             )
@@ -99,14 +102,14 @@ class TestSolverConstraints(unittest.TestCase):
             RoleDemand(
                 date=date(2025, 10, 27),
                 event_type="Morning",
-                role="Bass",
+                role="Bass", base_role="Bass",
                 min_qty=1,
                 max_qty=1,
             ),
             RoleDemand(
                 date=date(2025, 10, 27),
                 event_type="Evening",
-                role="Bass",
+                role="Bass", base_role="Bass",
                 min_qty=1,
                 max_qty=1,
             ),
@@ -140,7 +143,7 @@ class TestSolverConstraints(unittest.TestCase):
             RoleDemand(
                 date=date(2025, 10, 27),
                 event_type="Service",
-                role="Drums",  # <--- Requires Drums
+                role="Drums", base_role="Drums",  # <--- Requires Drums
                 min_qty=1,
                 max_qty=1,
             )
@@ -175,7 +178,7 @@ class TestSolverConstraints(unittest.TestCase):
             RoleDemand(
                 date=target_date,
                 event_type="Service",
-                role="Bass",
+                role="Bass", base_role="Bass",
                 min_qty=1,
                 max_qty=1,
             )
@@ -215,21 +218,21 @@ class TestSolverConstraints(unittest.TestCase):
             RoleDemand(
                 date=date(2025, 10, 1),
                 event_type="E1",
-                role="Bass",
+                role="Bass", base_role="Bass",
                 min_qty=1,
                 max_qty=1,
             ),
             RoleDemand(
                 date=date(2025, 10, 2),
                 event_type="E2",
-                role="Bass",
+                role="Bass", base_role="Bass",
                 min_qty=1,
                 max_qty=1,
             ),
             RoleDemand(
                 date=date(2025, 10, 3),
                 event_type="E3",
-                role="Bass",
+                role="Bass", base_role="Bass",
                 min_qty=1,
                 max_qty=1,
             ),
@@ -237,20 +240,132 @@ class TestSolverConstraints(unittest.TestCase):
 
         solver = ServiceSolver([tired_member], demands, set())
         solver.build_model()
-        status = solver.solve()
+        solution = solver.solve()
 
         # Check: If logic is implemented, it should be INFEASIBLE.
         # If logic is 'pass', it will be OPTIMAL (Fail).
-        if status == cp_model.OPTIMAL:
+        if not solution.empty:
             self.fail(
                 "❌ FAIL: Solver found a solution. Rolling Window constraint is likely missing or ineffective."
             )
 
-        self.assertEqual(
-            status,
-            cp_model.INFEASIBLE,
+        self.assertTrue(
+            solution.empty,
             "Member exceeded max_shifts within the rolling window.",
         )
+
+    def test_full_participation_forces_all_members_used(self):
+        """
+        SCENARIO:
+        One mandatory slot exists, but there are two available members.
+
+        EXPECTATION:
+        INFEASIBLE. With `require_full_participation` enabled, every available
+        member must be scheduled at least once, so a single slot cannot leave
+        one member idle.
+        """
+        print("\n🧪 [Test] Full Participation (No Idle Members)...")
+
+        members = [
+            Member(id=1, name="A", roles={"Bass"}, max_shifts=5),
+            Member(id=2, name="B", roles={"Bass"}, max_shifts=5),
+        ]
+
+        demands = [
+            RoleDemand(
+                date=date(2025, 10, 27),
+                event_type="Service",
+                role="Bass", base_role="Bass",
+                min_qty=1,
+                max_qty=1,
+            )
+        ]
+
+        solver = ServiceSolver(members, demands, set())
+        solver.build_model()
+        solution = solver.solve()
+
+        self.assertTrue(
+            solution.empty,
+            "Full participation must make the schedule infeasible when "
+            "there are more available members than slots.",
+        )
+
+    def test_full_participation_can_be_disabled(self):
+        """
+        SCENARIO:
+        Same as above (1 slot, 2 members), but `require_full_participation=False`.
+
+        EXPECTATION:
+        FEASIBLE. The solver may assign the single slot to either member.
+        """
+        print("\n🧪 [Test] Full Participation Disabled...")
+
+        members = [
+            Member(id=1, name="A", roles={"Bass"}, max_shifts=5),
+            Member(id=2, name="B", roles={"Bass"}, max_shifts=5),
+        ]
+
+        demands = [
+            RoleDemand(
+                date=date(2025, 10, 27),
+                event_type="Service",
+                role="Bass", base_role="Bass",
+                min_qty=1,
+                max_qty=1,
+            )
+        ]
+
+        solver = ServiceSolver(
+            members, demands, set(), require_full_participation=False
+        )
+        solver.build_model()
+        solution = solver.solve()
+
+        self.assertFalse(
+            solution.empty,
+            "With full participation disabled, a single slot is feasible.",
+        )
+
+    def test_full_participation_schedules_all_members(self):
+        """
+        SCENARIO:
+        Two mandatory slots on different days and two available members.
+
+        EXPECTATION:
+        FEASIBLE and every member appears in the resulting schedule.
+        """
+        print("\n🧪 [Test] Full Participation (Everyone Scheduled)...")
+
+        members = [
+            Member(id=1, name="A", roles={"Bass"}, max_shifts=5),
+            Member(id=2, name="B", roles={"Bass"}, max_shifts=5),
+        ]
+
+        demands = [
+            RoleDemand(
+                date=date(2025, 10, 1),
+                event_type="E1",
+                role="Bass", base_role="Bass",
+                min_qty=1,
+                max_qty=1,
+            ),
+            RoleDemand(
+                date=date(2025, 10, 2),
+                event_type="E2",
+                role="Bass", base_role="Bass",
+                min_qty=1,
+                max_qty=1,
+            ),
+        ]
+
+        solver = ServiceSolver(members, demands, set())
+        solver.build_model()
+        solution = solver.solve()
+
+        self.assertFalse(solution.empty, "Schedule should be feasible.")
+        used = set(solution["member_id"].tolist())
+        self.assertEqual(used, {1, 2}, "All available members must be scheduled.")
 
 
 if __name__ == "__main__":

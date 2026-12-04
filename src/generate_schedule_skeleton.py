@@ -6,8 +6,9 @@ from .config import AppConfig, Weekday
 from .utils import generate_schedule_skeleton
 
 # Define the period you want to generate
-START_DATE = date(2026, 5, 4)
-END_DATE = date(2026, 6, 7)
+# year month day
+START_DATE = date(2026, 11, 3)
+END_DATE = date(2026, 12, 10)
 
 # Define the days of the week and the Template Name
 WEEKDAY_CONFIG: Dict[int, str] = {

@@ -53,13 +53,19 @@ class AppConfig:
     schedule_file: str = "schedule.csv"
     templates_file: str = "service_templates.csv"
     custom_demands_file: str = "custom_demands.csv"
+    history_file: str = "history.csv"
     output_file: str = "schedule_solution.csv"
+    output_pdf_file: str = "formatted_schedule.pdf"
 
     # Directories
     base_dir: Path = Path(__file__).parent.parent
     data_dir: Path = base_dir / "data"
     out_dir: Path = base_dir / "out"
+    fonts_dir: Path = base_dir / "fonts"
     intermediary_dir: Path = out_dir / "processed"
+
+    # PDF Rendering
+    pdf_font_family: str = "DejaVuSans"
 
     # Column Definitions (Nested Configuration)
     cols: CsvColumns = field(default_factory=CsvColumns)

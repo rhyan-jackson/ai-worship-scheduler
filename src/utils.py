@@ -38,7 +38,7 @@ def get_key_fingerprint(name: str) -> str:
 
 def parse_dates_safely(df: pd.DataFrame, column_name: str = "date") -> pd.DataFrame:
     df[column_name] = pd.to_datetime(
-        df[column_name], format="%d/%m/%Y", errors="coerce"
+        df[column_name], dayfirst=True, errors="coerce"
     )
 
     invalid_rows = df[df[column_name].isna()]
@@ -48,7 +48,7 @@ def parse_dates_safely(df: pd.DataFrame, column_name: str = "date") -> pd.DataFr
         raise ValueError(
             f"Date error:\n"
             f"The system could not parse dates in the following rows: {bad_indices}.\n"
-            f"Please check for typos or ensure the format is correct (DD/MM/YYYY)."
+            f"Please check for typos or ensure the format is correct (DD/MM/YYYY or DD-MM-YYYY)."
         )
 
     df[column_name] = df[column_name].dt.date  # type: ignore
