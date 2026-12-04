@@ -1,9 +1,11 @@
 # Plano de evolução: UI local, SQLite e output
 
-**Status:** proposta para revisão
+**Status:** aprovado; implementação em `feat/ui`, aguardando revisão final
 **Data:** 04/12/2026
 **Repositório:** `ai-church-rotation`
 **Remote:** `rhyan-jackson/ai-worship-scheduler`
+
+**Execução:** fases 0 a 5 implementadas em `feat/ui`. `make check` e `make ui-check` verdes. Pacote de revisão em `out/review/latest/`. Falta aprovação para merge na `main` e tag `v1.0`.
 
 ## 1. Resumo
 
