@@ -1,6 +1,5 @@
 import logging
 from datetime import date
-from typing import Dict, List, Set, Tuple, Optional
 
 import pandas as pd
 
@@ -20,7 +19,7 @@ class DataLoader:
         self.config = config or AppConfig()
         self.cols = self.config.cols
 
-    def load_members(self) -> Tuple[List[Member], Dict[str, int]]:
+    def load_members(self) -> tuple[list[Member], dict[str, int]]:
         """
         Loads members from a CSV file.
 
@@ -66,8 +65,8 @@ class DataLoader:
         return members, fingerprint_map
 
     def load_unavailability(
-        self, fingerprint_map: Dict[str, int]
-    ) -> Set[Tuple[int, date]]:
+        self, fingerprint_map: dict[str, int]
+    ) -> set[tuple[int, date]]:
         """
         Loads specific unavailability dates for members.
 
@@ -106,7 +105,7 @@ class DataLoader:
         logger.info(f"Loaded {len(unavailabilities)} unavailability blocks.")
         return unavailabilities
 
-    def load_templates(self) -> Dict[str, EventTemplate]:
+    def load_templates(self) -> dict[str, EventTemplate]:
         """
         Loads service templates defining roles and quantities.
 
@@ -139,7 +138,7 @@ class DataLoader:
         logger.info(f"Loaded {len(templates)} templates.")
         return templates
 
-    def load_events(self) -> List[Event]:
+    def load_events(self) -> list[Event]:
         """
         Loads the schedule of events to be planned.
 
@@ -166,8 +165,8 @@ class DataLoader:
         return sorted(events, key=lambda x: x.date)
 
     def build_standard_schedule(
-        self, events_list: List[Event], templates_map: Dict[str, EventTemplate]
-    ) -> List[RoleDemand]:
+        self, events_list: list[Event], templates_map: dict[str, EventTemplate]
+    ) -> list[RoleDemand]:
         """
         Generates the list of role demands by applying templates to the scheduled events.
 
@@ -217,14 +216,14 @@ class DataLoader:
 
         return demands
 
-    def apply_custom_overrides(self, demands: List[RoleDemand]) -> List[RoleDemand]:
+    def apply_custom_overrides(self, demands: list[RoleDemand]) -> list[RoleDemand]:
         """
         Applies manual overrides (add/remove/modify) to the generated schedule.
         """
         # Logic to be implemented
         return demands
 
-    def load_history(self, fingerprint_map: Dict[str, int]) -> Dict[int, List[date]]:
+    def load_history(self, fingerprint_map: dict[str, int]) -> dict[int, list[date]]:
         """
         Loads past schedule to ensure continuity in rolling constraints.
         Checks data/history.csv first, then out/schedule_solution.csv as fallback.
@@ -242,7 +241,7 @@ class DataLoader:
             # Let's ensure the date column is properly parsed
             df = parse_dates_safely(df, self.cols.DATE)
             
-            history: Dict[int, List[date]] = {}
+            history: dict[int, list[date]] = {}
             for _, row in df.iterrows():
                 raw_name = str(row.get(self.cols.MEMBER_NAME, ""))
                 if not raw_name:
@@ -265,7 +264,7 @@ class DataLoader:
             logger.warning(f"Failed to load history from {filepath.name}: {e}")
             return {}
 
-    def load_all(self) -> Tuple[List[Member], List[RoleDemand], Set[Tuple[int, date]], Dict[int, List[date]]]:
+    def load_all(self) -> tuple[list[Member], list[RoleDemand], set[tuple[int, date]], dict[int, list[date]]]:
         """
         Orchestrates the loading of all project data.
 
@@ -294,8 +293,8 @@ class DataLoader:
 
 
 def load_data(
-    config: Optional[AppConfig] = None,
-) -> Tuple[List[Member], List[RoleDemand], Set[Tuple[int, date]], Dict[int, List[date]]]:
+    config: AppConfig | None = None,
+) -> tuple[list[Member], list[RoleDemand], set[tuple[int, date]], dict[int, list[date]]]:
     """
     Wrapper function for backward compatibility.
     """

@@ -2,7 +2,6 @@ import os
 import sys
 import unittest
 from datetime import date
-from typing import Set
 
 from ortools.sat.python import cp_model
 

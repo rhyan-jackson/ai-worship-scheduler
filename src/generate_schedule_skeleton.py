@@ -1,6 +1,5 @@
 import logging
 from datetime import date
-from typing import Dict
 
 from .config import AppConfig, Weekday
 from .utils import generate_schedule_skeleton
@@ -11,7 +10,7 @@ START_DATE = date(2026, 11, 3)
 END_DATE = date(2026, 12, 10)
 
 # Define the days of the week and the Template Name
-WEEKDAY_CONFIG: Dict[int, str] = {
+WEEKDAY_CONFIG: dict[int, str] = {
     # Weekday.MONDAY: "Segunda",
     # Weekday.TUESDAY: "Terça",
     Weekday.WEDNESDAY: "Quarta",

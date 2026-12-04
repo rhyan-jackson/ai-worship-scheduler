@@ -1,0 +1,511 @@
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..db.models import Assignment, CustomDemand, Event, Period, Publication, Template
+from ..domain.schedule import DemandSet, Slot
+from .common import audit, get_setting, now_utc
+
+WEEKDAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
+
+
+def period_to_dict(period: Period, *, filled: int = 0, total: int = 0) -> dict:
+    publication = period.publication
+    return {
+        "id": period.id,
+        "label": period.label,
+        "start_date": period.start_date.isoformat(),
+        "end_date": period.end_date.isoformat(),
+        "status": period.status,
+        "full_participation": period.full_participation,
+        "limit_days": period.limit_days,
+        "continuity_weight": period.continuity_weight,
+        "published_at": period.published_at.isoformat() if period.published_at else None,
+        "updated_at": publication.updated_at.isoformat() if publication else None,
+        "notes": publication.notes if publication else None,
+        "event_count": len(period.events),
+        "filled": filled,
+        "total": total,
+    }
+
+
+def get_period(session: Session, period_id: int) -> Period:
+    period = session.get(Period, period_id)
+    if not period:
+        raise ValueError("Período não encontrado.")
+    return period
+
+
+def _validate_range(start: date, end: date) -> None:
+    if end < start:
+        raise ValueError("A data final precisa ser igual ou posterior à inicial.")
+
+
+def _assert_no_published_overlap(
+    session: Session, start: date, end: date, *, exclude_id: int | None = None
+) -> None:
+    query = select(Period).where(
+        Period.status == "published",
+        Period.start_date <= end,
+        Period.end_date >= start,
+    )
+    if exclude_id is not None:
+        query = query.where(Period.id != exclude_id)
+    conflict = session.scalar(query)
+    if conflict:
+        raise ValueError(
+            f"O intervalo se sobrepõe ao período publicado “{conflict.label}” "
+            f"({conflict.start_date:%d/%m/%Y} a {conflict.end_date:%d/%m/%Y})."
+        )
+
+
+def list_periods(session: Session) -> list[dict]:
+    periods = session.scalars(select(Period).order_by(Period.start_date.desc())).all()
+    result = []
+    for period in periods:
+        assignments = session.scalars(
+            select(Assignment).join(Event).where(Event.period_id == period.id)
+        ).all()
+        total = len(assignments)
+        filled = sum(1 for a in assignments if a.member_id)
+        result.append(period_to_dict(period, filled=filled, total=total))
+    return result
+
+
+def create_period(
+    session: Session,
+    *,
+    label: str,
+    start_date: date,
+    end_date: date,
+    full_participation: bool | None = None,
+    limit_days: int | None = None,
+    continuity_weight: str | None = None,
+) -> Period:
+    label = label.strip()
+    if not label:
+        raise ValueError("O rótulo do período é obrigatório.")
+    _validate_range(start_date, end_date)
+    defaults_full = get_setting(session, "default_full_participation") == "true"
+    defaults_limit = int(get_setting(session, "default_limit_days") or 30)
+    defaults_weight = get_setting(session, "default_continuity_weight") or "medium"
+    weight = continuity_weight or defaults_weight
+    if weight not in {"low", "medium", "high"}:
+        raise ValueError("Peso de continuidade inválido.")
+    period = Period(
+        label=label,
+        start_date=start_date,
+        end_date=end_date,
+        status="draft",
+        full_participation=defaults_full if full_participation is None else full_participation,
+        limit_days=max(0, defaults_limit if limit_days is None else limit_days),
+        continuity_weight=weight,
+    )
+    session.add(period)
+    session.flush()
+    audit(session, "period.create", period_id=period.id, entity="period", detail={"label": label})
+    return period
+
+
+def update_period(session: Session, period_id: int, **fields) -> Period:
+    period = get_period(session, period_id)
+    start = fields.get("start_date") or period.start_date
+    end = fields.get("end_date") or period.end_date
+    _validate_range(start, end)
+    if "label" in fields and fields["label"] is not None:
+        label = str(fields["label"]).strip()
+        if not label:
+            raise ValueError("O rótulo do período é obrigatório.")
+        period.label = label
+    if fields.get("start_date") is not None:
+        period.start_date = fields["start_date"]
+    if fields.get("end_date") is not None:
+        period.end_date = fields["end_date"]
+    if fields.get("full_participation") is not None:
+        period.full_participation = bool(fields["full_participation"])
+    if fields.get("limit_days") is not None:
+        period.limit_days = max(0, int(fields["limit_days"]))
+    if fields.get("continuity_weight") is not None:
+        if fields["continuity_weight"] not in {"low", "medium", "high"}:
+            raise ValueError("Peso de continuidade inválido.")
+        period.continuity_weight = fields["continuity_weight"]
+    if period.status == "published":
+        _assert_no_published_overlap(
+            session, period.start_date, period.end_date, exclude_id=period.id
+        )
+        period.start_date = start
+        period.end_date = end
+        _touch_publication(session, period)
+    for event in period.events:
+        if event.date < period.start_date or event.date > period.end_date:
+            raise ValueError(
+                f"A data {event.date:%d/%m/%Y} ficaria fora do novo intervalo. Remova-a antes."
+            )
+    audit(session, "period.update", period_id=period.id, entity="period", detail=fields)
+    return period
+
+
+def delete_period(session: Session, period_id: int) -> None:
+    period = get_period(session, period_id)
+    if period.status == "published":
+        raise ValueError("Despublique o período antes de excluí-lo.")
+    audit(
+        session, "period.delete", entity="period", detail={"id": period_id, "label": period.label}
+    )
+    session.delete(period)
+
+
+def generate_events(session: Session, period_id: int, weekdays: dict[int, int]) -> list[Event]:
+    """Create one event for every matching weekday in the period.
+
+    `weekdays` maps Python weekday (0=Monday) to template id. Existing dates are
+    left untouched so templates and assignments survive a regeneration.
+    """
+    period = get_period(session, period_id)
+    existing = {event.date for event in period.events}
+    templates = {template.id: template for template in session.scalars(select(Template))}
+    for template_id in weekdays.values():
+        if int(template_id) not in templates:
+            raise ValueError("Modelo inválido na recorrência.")
+    created: list[Event] = []
+    current = period.start_date
+    while current <= period.end_date:
+        template_id = weekdays.get(current.weekday())
+        if template_id is not None and current not in existing:
+            event = Event(period_id=period.id, date=current, template_id=int(template_id))
+            session.add(event)
+            created.append(event)
+        current += timedelta(days=1)
+    session.flush()
+    session.expire(period, ["events"])
+    audit(
+        session,
+        "period.generate",
+        period_id=period.id,
+        entity="event",
+        detail={"created": len(created), "weekdays": {str(k): v for k, v in weekdays.items()}},
+    )
+    return created
+
+
+def add_event(session: Session, period_id: int, day: date, template_id: int) -> Event:
+    period = get_period(session, period_id)
+    if day < period.start_date or day > period.end_date:
+        raise ValueError("A data precisa estar dentro do período.")
+    if session.scalar(select(Event).where(Event.period_id == period_id, Event.date == day)):
+        raise ValueError(f"Já existe um evento em {day:%d/%m/%Y}.")
+    if not session.get(Template, template_id):
+        raise ValueError("Modelo não encontrado.")
+    event = Event(period_id=period_id, date=day, template_id=template_id)
+    session.add(event)
+    session.flush()
+    audit(
+        session,
+        "event.create",
+        period_id=period_id,
+        entity="event",
+        detail={"date": day.isoformat()},
+    )
+    return event
+
+
+def update_event(session: Session, event_id: int, template_id: int) -> Event:
+    event = session.get(Event, event_id)
+    if not event:
+        raise ValueError("Evento não encontrado.")
+    if not session.get(Template, template_id):
+        raise ValueError("Modelo não encontrado.")
+    event.template_id = template_id
+    audit(
+        session, "event.update", period_id=event.period_id, entity="event", detail={"id": event_id}
+    )
+    return event
+
+
+def delete_event(session: Session, event_id: int) -> None:
+    event = session.get(Event, event_id)
+    if not event:
+        return
+    period_id = event.period_id
+    session.delete(event)
+    audit(session, "event.delete", period_id=period_id, entity="event", detail={"id": event_id})
+
+
+def set_custom_demand(
+    session: Session,
+    event_id: int,
+    role_id: int,
+    min_qty: int,
+    max_qty: int,
+    note: str | None = None,
+) -> CustomDemand | None:
+    event = session.get(Event, event_id)
+    if not event:
+        raise ValueError("Evento não encontrado.")
+    if min_qty < 0 or max_qty < 0 or max_qty < min_qty:
+        raise ValueError("Demanda inválida: o máximo precisa ser maior ou igual ao mínimo.")
+    row = session.scalar(
+        select(CustomDemand).where(
+            CustomDemand.event_id == event_id, CustomDemand.role_id == role_id
+        )
+    )
+    if max_qty == 0:
+        if row:
+            session.delete(row)
+        audit(session, "demand.clear", period_id=event.period_id, entity="demand")
+        return None
+    if row:
+        row.min_qty = min_qty
+        row.max_qty = max_qty
+        row.note = note
+    else:
+        row = CustomDemand(
+            event_id=event_id,
+            role_id=role_id,
+            min_qty=min_qty,
+            max_qty=max_qty,
+            note=note,
+        )
+        session.add(row)
+    session.flush()
+    audit(
+        session,
+        "demand.set",
+        period_id=event.period_id,
+        entity="demand",
+        detail={"event_id": event_id},
+    )
+    return row
+
+
+def build_demands(session: Session, period_id: int) -> DemandSet:
+    period = get_period(session, period_id)
+    events = sorted(period.events, key=lambda event: (event.date, event.id))
+    slots: list[Slot] = []
+    for order, event in enumerate(events):
+        overrides = {row.role_id: row for row in event.custom_demands}
+        rules = {rule.role_id: rule for rule in event.template.rules}
+        role_ids = set(rules) | set(overrides)
+        role_names = {}
+        for role_id in role_ids:
+            row = overrides.get(role_id)
+            if row is not None and row.max_qty == 0:
+                continue
+            if row is not None:
+                min_qty, max_qty = row.min_qty, row.max_qty
+                role_name = row.role.name
+            else:
+                rule = rules[role_id]
+                min_qty, max_qty = rule.min_qty, rule.max_qty
+                role_name = rule.role.name
+            role_names[role_id] = role_name
+            for index in range(1, max_qty + 1):
+                slots.append(
+                    Slot(
+                        event_id=event.id,
+                        date=event.date,
+                        role_id=role_id,
+                        role_name=role_name,
+                        slot_index=index,
+                        mandatory=index <= min_qty,
+                        template_id=event.template_id,
+                        event_order=order,
+                    )
+                )
+    slots.sort(key=lambda slot: (slot.event_order, slot.role_name, slot.slot_index))
+    return DemandSet(slots=slots, events=[(event.id, event.date) for event in events])
+
+
+def sync_assignments(
+    session: Session, period_id: int, demands: DemandSet
+) -> dict[tuple[int, int, int], Assignment]:
+    """Ensure one assignment row per demanded slot; drop rows for removed slots."""
+    period = get_period(session, period_id)
+    event_ids = [event.id for event in period.events]
+    existing_rows = (
+        session.scalars(select(Assignment).where(Assignment.event_id.in_(event_ids))).all()
+        if event_ids
+        else []
+    )
+    existing = {(row.event_id, row.role_id, row.slot_index): row for row in existing_rows}
+    wanted = {(slot.event_id, slot.role_id, slot.slot_index) for slot in demands.slots}
+    for key, row in existing.items():
+        if key not in wanted:
+            session.delete(row)
+    result = {}
+    for slot in demands.slots:
+        key = (slot.event_id, slot.role_id, slot.slot_index)
+        row = existing.get(key)
+        if row is None:
+            row = Assignment(
+                event_id=slot.event_id,
+                role_id=slot.role_id,
+                slot_index=slot.slot_index,
+                member_id=None,
+                source="solver",
+                pinned=False,
+            )
+            session.add(row)
+        result[key] = row
+    session.flush()
+    return result
+
+
+def _touch_publication(session: Session, period: Period) -> None:
+    publication = period.publication
+    if publication:
+        publication.updated_at = now_utc()
+
+
+def period_detail(session: Session, period_id: int) -> dict:
+    period = get_period(session, period_id)
+    demands = build_demands(session, period_id)
+    sync_assignments(session, period_id, demands)
+    session.flush()
+    events = []
+    for event in sorted(period.events, key=lambda item: item.date):
+        rows = sorted(
+            session.scalars(select(Assignment).where(Assignment.event_id == event.id)).all(),
+            key=lambda row: (row.role.name, row.slot_index),
+        )
+        slot_map = {(slot.event_id, slot.role_id, slot.slot_index): slot for slot in demands.slots}
+        events.append(
+            {
+                "id": event.id,
+                "date": event.date.isoformat(),
+                "weekday": WEEKDAYS[event.date.weekday()],
+                "template_id": event.template_id,
+                "template": event.template.name,
+                "custom_demands": [
+                    {
+                        "id": row.id,
+                        "role_id": row.role_id,
+                        "role": row.role.name,
+                        "min_qty": row.min_qty,
+                        "max_qty": row.max_qty,
+                        "note": row.note,
+                    }
+                    for row in event.custom_demands
+                ],
+                "slots": [
+                    {
+                        "id": row.id,
+                        "role_id": row.role_id,
+                        "role": row.role.name,
+                        "slot_index": row.slot_index,
+                        "mandatory": slot_map.get(
+                            (row.event_id, row.role_id, row.slot_index), None
+                        ).mandatory
+                        if (row.event_id, row.role_id, row.slot_index) in slot_map
+                        else False,
+                        "member_id": row.member_id,
+                        "member": row.member.name if row.member else None,
+                        "member_color": row.member.color if row.member else None,
+                        "pinned": row.pinned,
+                        "source": row.source,
+                    }
+                    for row in rows
+                ],
+            }
+        )
+    total = len(demands.slots)
+    filled = sum(
+        1
+        for row in session.scalars(
+            select(Assignment).where(Assignment.event_id.in_([event.id for event in period.events]))
+        )
+        if row.member_id
+    )
+    return {
+        "period": period_to_dict(period, filled=filled, total=total),
+        "events": events,
+        "continuity": {
+            "weight": period.continuity_weight,
+            "previous_period": _previous_published(session, period),
+        },
+    }
+
+
+def _previous_published(session: Session, period: Period) -> dict | None:
+    previous = session.scalar(
+        select(Period)
+        .where(Period.status == "published", Period.end_date < period.start_date)
+        .order_by(Period.end_date.desc())
+    )
+    if not previous:
+        return None
+    last_event = session.scalar(
+        select(Event).where(Event.period_id == previous.id).order_by(Event.date.desc())
+    )
+    return {
+        "id": previous.id,
+        "label": previous.label,
+        "end_date": previous.end_date.isoformat(),
+        "last_event_date": last_event.date.isoformat() if last_event else None,
+    }
+
+
+def publish(session: Session, period_id: int, notes: str | None = None) -> Publication:
+    period = get_period(session, period_id)
+    _assert_no_published_overlap(session, period.start_date, period.end_date, exclude_id=period.id)
+    demands = build_demands(session, period_id)
+    sync_assignments(session, period_id, demands)
+    missing = [
+        slot
+        for slot in demands.slots
+        if slot.mandatory
+        and not session.scalar(
+            select(Assignment).where(
+                Assignment.event_id == slot.event_id,
+                Assignment.role_id == slot.role_id,
+                Assignment.slot_index == slot.slot_index,
+                Assignment.member_id.is_not(None),
+            )
+        )
+    ]
+    if missing:
+        first = missing[0]
+        raise ValueError(
+            f"Há {len(missing)} vaga(s) obrigatória(s) em aberto. "
+            f"Comece por {first.date:%d/%m/%Y} · {first.role_name} {first.slot_index}."
+        )
+    if period.publication:
+        publication = period.publication
+        publication.updated_at = now_utc()
+        if notes is not None:
+            publication.notes = notes
+    else:
+        publication = Publication(
+            period_id=period.id,
+            published_at=now_utc(),
+            updated_at=now_utc(),
+            notes=notes,
+        )
+        session.add(publication)
+        period.status = "published"
+        period.published_at = publication.published_at
+    session.flush()
+    audit(
+        session,
+        "publication.publish",
+        period_id=period.id,
+        entity="publication",
+        detail={"notes": notes},
+    )
+    return publication
+
+
+def unpublish(session: Session, period_id: int) -> None:
+    period = get_period(session, period_id)
+    publication = period.publication
+    if not publication:
+        return
+    session.delete(publication)
+    period.status = "draft"
+    period.published_at = None
+    session.flush()
+    session.expire(period, ["publication"])
+    audit(session, "publication.unpublish", period_id=period.id, entity="publication")

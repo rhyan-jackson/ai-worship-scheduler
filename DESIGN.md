@@ -1,0 +1,82 @@
+# Design
+
+Contrato visual do app local de escala. Dark only. Ferramenta de trabalho, não landing page.
+
+## Direção
+
+Referência: `auto.sh`. Superfícies near-black, bordas hairline, tipografia grotesca com monoespaçada para números, hierarquia alta. A densidade é de painel operacional: linhas de tabela de 40 a 44px, controles de 32px, respiro curto e consistente.
+
+## Tokens
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `--bg` | `#0A0A0B` | fundo do app |
+| `--surface` | `#141518` | cards, tabelas, sidebar |
+| `--surface-raised` | `#1C1D21` | popovers, modais, hover |
+| `--surface-sunken` | `#0F1012` | cabeçalhos fixos, poços |
+| `--border` | `rgba(255,255,255,0.10)` | hairline padrão |
+| `--border-strong` | `rgba(255,255,255,0.18)` | foco e separadores |
+| `--text` | `#F4F4F5` | texto primário |
+| `--text-muted` | `#A1A1AA` | secundário |
+| `--text-faint` | `#71717A` | terciário, metadados |
+| `--accent` | `#D4FF4F` | ação primária e seleção |
+| `--accent-ink` | `#141518` | texto sobre accent |
+| `--success` | `#4ADE80` | publicado, válido |
+| `--warning` | `#FBBF24` | aviso, continuidade |
+| `--danger` | `#F87171` | conflito, erro |
+| `--info` | `#7DD3FC` | informação neutra |
+
+Cores de membro vêm do banco em pastel e só aparecem em células, chips e legenda.
+
+## Tipografia
+
+- Interface: **Geist Sans** (fallback `ui-sans-serif`, `system-ui`).
+- Números, datas, ids e atalhos: **Geist Mono**.
+- Escala: 12, 13, 14, 16, 20 e 24px. Corpo em 14px; tabela em 13px; metadados em 12px.
+- Peso: 400 normal, 500 ênfase, 600 títulos. Sem 700 exceto no nome da igreja do PDF.
+- Linha: 1.4 no corpo, 1.2 em títulos.
+
+## Espaçamento e forma
+
+- Grade de 4px. Gaps comuns: 4, 8, 12, 16, 24, 32.
+- Raios: 8px em superfícies, 6px em botões e inputs, 4px em badges.
+- Sombra quase nula. Profundidade vem de borda e superfície.
+- Movimento: 120 a 160ms, `ease-out`, só para estado.
+
+## Layout
+
+- Sidebar fixa de 208px com quatro áreas e Ferramentas no rodapé.
+- Top bar de 56px com período, status, salvamento e Publicações.
+- Status bar de 36px com vagas, conflitos, solver e versão.
+- Conteúdo com padding de 24px; grade ocupa a largura toda.
+- Inspetor lateral de 320px, recolhível; em 1024px vira sheet.
+- Em 390px: sidebar vira menu, grade rola na horizontal, edição desabilitada.
+
+## Componentes
+
+- Botão primário: fundo accent, texto escuro, 32px de altura.
+- Secundário: superfície elevada com borda hairline.
+- Ícone: 32x32, sem fundo até hover.
+- Input: 32px, borda hairline, foco accent de 1px e ring suave.
+- Badge: 20px de altura, 4px de raio, ícone + texto.
+- Tabela: cabeçalho sunken fixo, linhas com borda inferior, hover `surface-raised`.
+- Célula de escala: pastel com texto escuro, pino à direita, alerta no canto.
+- Empty state: ícone de linha, uma frase, uma ação.
+
+## Regras
+
+- Toda ação destrutiva pede confirmação com o impacto escrito.
+- Status nunca depende só de cor.
+- Foco visível em tudo que é interativo.
+- Nada de hero, vidro, gradiente decorativo, ilustração ou cartão com sombra pesada.
+- Nenhum hex fora dos tokens, exceto cores de membro.
+- Copy em pt-BR, datas em `DD/MM/YYYY`.
+
+## PDF e PNG
+
+- A4 paisagem, margem de 12mm.
+- Fundo branco; o app é escuro, o documento é claro.
+- Nome da igreja em 18px, subtítulo em 10px, período e geração em 9px.
+- Cabeçalho de tabela em cinza claro; células de membro em pastel com texto `#1F2937`.
+- Rodapé com legenda de membros, página e atualização.
+- Nenhum logo.

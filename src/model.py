@@ -1,5 +1,4 @@
 from datetime import date
-from typing import List, Set
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -7,7 +6,7 @@ from pydantic import BaseModel, Field, model_validator
 class Member(BaseModel):
     id: int
     name: str
-    roles: Set[str]
+    roles: set[str]
     max_shifts: int = Field(default=4, ge=0)
 
 
@@ -32,7 +31,7 @@ class TemplateRule(BaseModel):
 
 class EventTemplate(BaseModel):
     name: str
-    rules: List[TemplateRule]
+    rules: list[TemplateRule]
 
 
 class RoleDemand(BaseModel):

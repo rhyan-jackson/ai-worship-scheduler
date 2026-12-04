@@ -1,13 +1,12 @@
 import logging
 from datetime import date
 from pprint import pprint
-from typing import Dict, List, Set, Tuple
 
 import pandas as pd
 from ortools.sat.python import cp_model
 
 from .loader import load_data
-from .model import Event, EventTemplate, Member, RoleDemand, TemplateRule
+from .model import Member, RoleDemand
 
 logger = logging.getLogger(__name__)
 
@@ -15,10 +14,10 @@ logger = logging.getLogger(__name__)
 class ServiceSolver:
     def __init__(
         self,
-        members: List[Member],
-        demands: List[RoleDemand],
-        unavailabilities: Set[Tuple[int, date]],
-        history: Dict[int, List[date]] = None,
+        members: list[Member],
+        demands: list[RoleDemand],
+        unavailabilities: set[tuple[int, date]],
+        history: dict[int, list[date]] = None,
         limit_days: int = 30,
         require_full_participation: bool = True,
     ):

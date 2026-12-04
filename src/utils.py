@@ -2,7 +2,6 @@ import csv
 import logging
 import unicodedata
 from datetime import date, datetime, timedelta
-from typing import Dict, Optional
 
 import pandas as pd
 
@@ -71,7 +70,7 @@ def generate_schedule_skeleton(
     start_date: date,
     end_date: date,
     config: AppConfig,
-    weekday_selection: Optional[Dict[int, str]] = None,
+    weekday_selection: dict[int, str] | None = None,
 ):
     """
     Generates a CSV file with strictly 'date' and 'event_template'.
@@ -124,7 +123,7 @@ def generate_schedule_skeleton(
 
             logger.info(f"Success! {len(rows)} entries generated in '{output_file}'.")
 
-        except IOError as e:
+        except OSError as e:
             logger.error(f"Error writing to file: {e}")
     else:
         logger.warning("No dates found matching the current configuration.")
