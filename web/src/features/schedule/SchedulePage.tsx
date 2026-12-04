@@ -69,6 +69,14 @@ export function SchedulePage() {
   const searchRef = useRef<HTMLInputElement>(null);
   const beforeSolve = useRef<{ patches: Patch[]; keys: Record<number, string> } | null>(null);
 
+  useEffect(() => {
+    setUndoStack([]);
+    setRedoStack([]);
+    setSelected(null);
+    setSolveResult(null);
+    setSolveDiff(null);
+  }, [periodId]);
+
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["schedule", periodId] });
     queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
