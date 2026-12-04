@@ -66,6 +66,7 @@ export function SchedulePage() {
   const [undoStack, setUndoStack] = useState<Patch[][]>([]);
   const [redoStack, setRedoStack] = useState<Patch[][]>([]);
   const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const beforeSolve = useRef<{ patches: Patch[]; keys: Record<number, string> } | null>(null);
 
   const invalidate = () => {
@@ -271,6 +272,11 @@ export function SchedulePage() {
         setSelected(null);
         return;
       }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchRef.current?.focus();
+        return;
+      }
       if (selectedSlot && !typing) {
         if (event.key === "Backspace") {
           event.preventDefault();
@@ -404,6 +410,7 @@ export function SchedulePage() {
         <div className="relative">
           <Search size={13} className="pointer-events-none absolute left-2 top-2 text-faint" />
           <Input
+            ref={searchRef}
             className="h-7 w-[150px] pl-7 text-xs"
             placeholder="Buscar data"
             value={search}

@@ -27,7 +27,7 @@ ui-check:
 	cd web && npx playwright test
 
 db-migrate:
-	$(PYTHON) -m alembic upgrade head
+	$(PYTHON) -m src.migrate
 
 db-seed:
 	$(PYTHON) -m src.seed
