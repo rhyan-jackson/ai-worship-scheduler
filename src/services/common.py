@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import colorsys
 import json
-from datetime import UTC, date, datetime
+import unicodedata
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db.models import ActivityLog, Setting
-from ..utils import get_key_fingerprint
 
 DEFAULT_SETTINGS = {
     "church_name": "Igreja",
@@ -27,17 +27,13 @@ def member_color(identifier: int) -> str:
 
 
 def name_key(name: str) -> str:
-    return get_key_fingerprint(name)
+    normalized = unicodedata.normalize("NFKD", name)
+    only_ascii = normalized.encode("ASCII", "ignore").decode("utf-8")
+    return only_ascii.lower().replace(" ", "")
 
 
 def now_utc() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
-
-
-def iso(value: date | datetime | None) -> str | None:
-    if value is None:
-        return None
-    return value.isoformat()
 
 
 def get_setting(session: Session, key: str) -> str:

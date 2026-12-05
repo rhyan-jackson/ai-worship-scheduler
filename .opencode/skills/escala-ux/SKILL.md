@@ -16,9 +16,9 @@ O app tem uma trilha fixa, na ordem, e a navegação mostra o estado real de cad
 1. **Período**: intervalo, recorrência semanal, datas avulsas, ajustes do solver.
 2. **Equipe**: membros, papéis, limite por pessoa e indisponibilidade.
 3. **Escala**: resolver, editar célula, fixar, conferir conflitos.
-4. **Publicar**: checklist, publicar, PDF/PNG/CSV e histórico.
+4. **Publicar**: checklist, publicar e PDF/PNG/CSV.
 
-Modelos e Ferramentas são base, não etapas. Ficam no fim da navegação.
+Modelos, Publicações e Ajustes são base, não etapas. Ficam no fim da navegação.
 
 Regra de ouro: uma etapa só está concluída quando o app consegue provar. Período precisa de
 datas, Equipe precisa de gente com papel, Escala precisa de vaga obrigatória preenchida sem

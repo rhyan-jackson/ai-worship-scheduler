@@ -188,12 +188,3 @@ export type CsvPreview = {
   assignments?: number;
   period_labels?: string[];
 };
-
-export type ExportResult = {
-  pdf: string;
-  png: string;
-  directory: string;
-  generated_at: string;
-  slots: number;
-  members: number;
-};

@@ -127,10 +127,6 @@
     border-radius: var(--radius-panel);
   }
 
-  .hairline {
-    border-color: var(--color-line);
-  }
-
   .num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;

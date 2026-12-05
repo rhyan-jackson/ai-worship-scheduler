@@ -284,3 +284,11 @@ Decisão:
 - Subtítulos adicionados às páginas Publicar e Publicações.
 
 Consequências: hierarquia visual consistente, sem valores arbitrários fora dos tokens. O pacote de revisão em `out/review/latest/` mostra o resultado.
+
+## 2026-12-05 - Remoção do pipeline legado
+
+Contexto: o app web passou a ser o caminho principal, mas o fluxo antigo de CLI e CSV continuava na raiz, nos testes e nas dependências.
+
+Decisão: remover `main.py`, `export_pdf.py`, `src/config.py`, `src/exporter.py`, `src/generate_schedule_skeleton.py`, `src/loader.py`, `src/model.py`, `src/solver.py`, `src/utils.py`, `src/importer.py`, os testes correspondentes, `example/` e os CSVs antigos de `data/`. Saem também `pandas`, `colorama` e `tabulate`. O helper de normalização de nome passou para `src/services/common.py`. No frontend, saem helpers, tipos e dependências sem uso (formulários e pacotes Radix não utilizados).
+
+Consequências: um caminho só para montar e publicar a escala. O SQLite continua a fonte da verdade; CSV segue como intercâmbio em Ajustes e Publicações. `docs/plan.md` e o plano do rework saem; `docs/decisions.md`, `PRODUCT.md` e `DESIGN.md` ficam como contrato.

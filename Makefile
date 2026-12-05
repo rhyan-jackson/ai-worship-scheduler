@@ -3,7 +3,7 @@
 PYTHON ?= .venv/bin/python
 UV ?= uv
 
-.PHONY: install dev app check ui-check db-migrate db-seed import-legacy review clean
+.PHONY: install dev app check ui-check db-migrate db-seed review clean
 
 install:
 	$(UV) sync --all-groups
@@ -31,9 +31,6 @@ db-migrate:
 
 db-seed:
 	$(PYTHON) -m src.seed
-
-import-legacy:
-	$(PYTHON) -m src.importer --source data
 
 review:
 	./scripts/review.sh

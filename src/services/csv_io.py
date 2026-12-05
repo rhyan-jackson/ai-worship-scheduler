@@ -718,12 +718,3 @@ def import_table(session: Session, table: str, content: bytes) -> dict:
     audit(session, "csv.import_table", entity="csv", detail={"table": table, "rows": len(rows)})
     session.flush()
     return {"table": table, "rows": len(rows), "created": created, "updated": updated}
-
-
-def export_to_disk(session: Session, content: bytes, filename: str) -> Path:
-    out = Path(__import__("os").environ.get("APP_OUT_DIR", PROJECT_ROOT / "out"))
-    directory = out / "exports" / "csv"
-    directory.mkdir(parents=True, exist_ok=True)
-    path = directory / filename
-    path.write_bytes(content)
-    return path

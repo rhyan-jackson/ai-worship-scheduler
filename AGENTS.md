@@ -4,10 +4,9 @@ Project entry point for agents and humans.
 
 ## Read first
 
-1. `docs/plan.md` - scope, decisions, phases.
-2. `docs/decisions.md` - decision log.
-3. `PRODUCT.md` - who uses the app and why.
-4. `DESIGN.md` - visual contract.
+1. `docs/decisions.md` - decision log.
+2. `PRODUCT.md` - who uses the app and why.
+3. `DESIGN.md` - visual contract.
 
 ## Commands
 
@@ -20,7 +19,6 @@ Project entry point for agents and humans.
 | `make ui-check` | Playwright flows, screenshots and accessibility |
 | `make db-migrate` | Apply Alembic migrations |
 | `make db-seed` | Load deterministic demo data |
-| `make import-legacy` | Import the current `data/*.csv` once |
 | `make review` | Build the review packet in `out/review/` |
 
 ## Architecture
@@ -70,4 +68,3 @@ Project entry point for agents and humans.
 - `data/` and `out/` are gitignored on purpose.
 - The solver runs in a thread; do not block the event loop.
 - Output is generated on demand from the database, never from an intermediate CSV.
-- The legacy importer runs once and never rewrites the CSVs.

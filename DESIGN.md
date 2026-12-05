@@ -47,7 +47,7 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 
 ## Layout
 
-- Sem barra lateral. A base (Publicações, Modelos, Ferramentas) fica na barra do topo.
+- Sem barra lateral. A base (Publicações, Modelos, Ajustes) fica na barra do topo.
 - Top bar de 56px com marca, período atual, intervalo, vagas, conflitos e a base.
 - O seletor de período vive na aba Período, não no topo.
 - Trilha de 48px logo abaixo, com as quatro etapas em círculos conectados.

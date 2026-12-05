@@ -16,7 +16,6 @@ import {
   type Ref,
   type ReactNode,
   type SelectHTMLAttributes,
-  type TextareaHTMLAttributes,
 } from "react";
 import { cn } from "../../lib/utils";
 
@@ -103,10 +102,6 @@ export function Input({
       {...props}
     />
   );
-}
-
-export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn("w-full p-2.5 text-[13px] placeholder:text-faint", className)} {...props} />;
 }
 
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
