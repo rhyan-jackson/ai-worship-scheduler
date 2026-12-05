@@ -380,3 +380,18 @@ Contexto: o telemóvel era tratado como leitura, com campos desabilitados e aç�
 Decisão: remover o gate de desktop. Período, Equipe, Escala, Modelos, Publicações e Ajustes ficam editáveis no telemóvel. A Escala vira uma lista de cartões por data e a Equipe uma lista de cartões por membro; a tabela continua no desktop. A trilha vira uma grade 2x2 com os detalhes visíveis, e a barra base mostra os rótulos. A grade de indisponibilidade mantém a rolagem horizontal porque compara datas.
 
 Consequências: o fluxo inteiro funciona no telemóvel, sem esconder ações. Esta decisão substitui “Celular é leitura”, de 2026-12-04.
+
+## 2026-12-05 - Um item aberto, recibo e histórico editável
+
+Contexto: o fluxo ainda tratava períodos publicados como contexto selecionável, mantinha o usuário na tela da publicação passada e mostrava um selo "Desatualizado" que parecia defeito.
+
+Decisão:
+- Existe um único item aberto: uma publicação nova em preparação ou uma publicação passada aberta para edição. "Rascunho" sai do vocabulário da interface; o topo diz "Em preparação".
+- Publicados não aparecem no fluxo e não são selecionáveis. Entram só pelo Histórico, em "Editar escala".
+- Publicar ou atualizar mostra um recibo fora do fluxo, com PDF, PNG e CSV, "Ver publicações" e "Concluir". O item é fechado no recibo; "Concluir" leva ao Período vazio.
+- A página Publicações vira Histórico. O detalhe mantém a prévia somente leitura, os downloads, "Editar escala" e "Despublicar". Despublicar devolve o período como item aberto.
+- O checklist usa bolinhas em vez de checks, com textos diretos. O bloco Documento e "Gerado a partir do banco" saem de Publicar.
+- "Escala atualizada em ..." aparece só no cartão do Histórico, quando `updated_at > published_at`.
+- O servidor garante um único período não publicado. Republicar sem alterações não mexe em `updated_at`.
+
+Consequências: publicar termina num estado limpo, sem reabrir a publicação passada. Editar é uma sessão explícita que começa no Histórico e termina ao sair do fluxo. Esta decisão substitui o selo "Desatualizado" e o seletor de período na etapa.
