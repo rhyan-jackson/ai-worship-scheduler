@@ -14,12 +14,12 @@ cd ..
   echo
   echo "## O que verificar"
   echo
-  echo "1. A trilha Período, Equipe, Escala, Publicar mostra o estado de cada etapa."
-  echo "2. Período: rascunho, datas avulsas com tag, recorrência vazia em período novo, calendário do campo de data."
-  echo "3. Equipe: grade de indisponibilidade, dias passados ocultos e entradas fora do período."
-  echo "4. Escala: coluna Dia · Data e coluna Evento com nome avulso."
-  echo "5. Publicar: checklist, publicação e histórico no mesmo lugar."
-  echo "6. O PDF/PNG do período inteiro continua legível, com dia da semana e nome avulso."
+  echo "1. Topo com período atual, vagas, conflitos e a base; trilha de círculos conectados."
+  echo "2. Período: seletor na própria aba, recorrência e datas com causalidade visível, ajuste por data."
+  echo "3. Equipe: grade rolante de indisponibilidade alinhada aos dias."
+  echo "4. Escala: cabe sem scroll, arrastar troca ou move, e o próximo passo é Publicar."
+  echo "5. Publicar: gate, publicação e download de PDF/PNG/CSV sob demanda."
+  echo "6. Publicações: histórico separado, com download mesmo de publicações antigas."
   echo
   echo "## Arquivos"
   echo

@@ -30,9 +30,10 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 
 ## Tipografia
 
-- Interface: **Geist Sans** (fallback `ui-sans-serif`, `system-ui`).
-- Números, datas, ids e atalhos: **Geist Mono**.
-- Escala: 12, 13, 14, 16, 20 e 24px. Corpo em 14px; tabela em 13px; metadados em 12px.
+- Interface: **Instrument Sans** (fallback `ui-sans-serif`, `system-ui`).
+- Títulos e nome do período: **Bricolage Grotesque**, tracking -0.025em.
+- Números, datas, ids e atalhos: **JetBrains Mono**.
+- Escala: 12, 13, 14, 16, 24px. Corpo em 13,5px; tabela em 12 a 13px; metadados em 12px.
 - Peso: 400 normal, 500 ênfase, 600 títulos. Sem 700 exceto no nome da igreja do PDF.
 - Linha: 1.4 no corpo, 1.2 em títulos.
 
@@ -45,9 +46,9 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 
 ## Layout
 
-- Barra lateral de 64px, encolhida por padrão, só com a base (Modelos e Ferramentas).
-  O toggle expande para 200px; a escolha persiste em `localStorage`.
-- Top bar de 56px com período, intervalo, vagas, conflitos e atalho de base no mobile.
+- Sem barra lateral. A base (Publicações, Modelos, Ferramentas) fica na barra do topo.
+- Top bar de 56px com marca, período atual, intervalo, vagas, conflitos e a base.
+- O seletor de período vive na aba Período, não no topo.
 - Trilha de 48px logo abaixo, com as quatro etapas em círculos conectados.
 - Conteúdo com padding de 24px; a grade ocupa a largura toda.
 - Inspetor lateral de 320px, recolhível; em 1024px vira sheet.
@@ -68,6 +69,11 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 - Etapa da trilha: círculo de 22px, conector de 16px, número em mono. Concluída enche o
   círculo de accent com check escuro; pendente fica em borda hairline; erro usa `danger`.
 - Um único lugar para publicar e exportar: a etapa Publicar. A Escala só leva até ela.
+- Publicações é uma página da base, com PDF, PNG e CSV gerados sob demanda.
+- Cada página termina com uma saída clara para a próxima etapa ("Equipe →", "Escala →",
+  "Próximo: Publicar").
+- Data ajustada individualmente carrega a marca "ajustada" e sobrevive à remoção do dia da semana.
+- A grade de indisponibilidade rola nos dois eixos e mantém cabeçalho e coluna de membro fixos.
 - Badge: 20px de altura, 4px de raio, ícone + texto.
 - Tabela: cabeçalho sunken fixo, linhas com borda inferior, hover `surface-raised`.
 - Célula de escala: pastel com texto escuro, pino à direita, alerta no canto.

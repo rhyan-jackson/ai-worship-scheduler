@@ -10,7 +10,7 @@ test("review packet screenshots", async ({ page }) => {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/01-escala-1440.png` });
 
-  const filled = page.locator('td button[title]:not([title="Vaga aberta"])').first();
+  const filled = page.locator('td button[title]:not([title^="Vaga aberta"])').first();
   await filled.click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}/02-inspetor-1440.png` });
@@ -20,6 +20,7 @@ test("review packet screenshots", async ({ page }) => {
     ["/periodo", "03-periodo-1440.png"],
     ["/equipe", "04-equipe-1440.png"],
     ["/modelos", "05-modelos-1440.png"],
+    ["/publicacoes", "06-publicacoes-1440.png"],
     ["/publicar", "06-publicar-1440.png"],
     ["/ferramentas", "07-ferramentas-1440.png"],
   ]) {

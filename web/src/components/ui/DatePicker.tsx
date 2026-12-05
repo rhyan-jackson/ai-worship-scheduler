@@ -230,7 +230,7 @@ export function DatePicker({
                 <ChevronRight size={14} />
               </button>
             </div>
-            <div className="grid grid-cols-7 gap-y-1 pb-1 text-center text-[11px] text-faint">
+            <div className="grid grid-cols-7 gap-y-1 pb-1 text-center text-[12px] text-faint">
               {WEEKDAY_SHORT.map((label) => (
                 <span key={label}>{label}</span>
               ))}
@@ -275,7 +275,7 @@ export function DatePicker({
                 );
               })}
             </div>
-            <div className="mt-1.5 flex items-center justify-between border-t border-line pt-1.5 text-[11px] text-faint">
+            <div className="mt-1.5 flex items-center justify-between border-t border-line pt-1.5 text-[12px] text-faint">
               <button
                 type="button"
                 className="rounded-[4px] px-1.5 py-0.5 text-muted hover:bg-surface hover:text-ink"

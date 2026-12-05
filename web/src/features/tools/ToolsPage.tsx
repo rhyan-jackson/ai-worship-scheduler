@@ -121,7 +121,7 @@ export function ToolsPage() {
         <section className="panel">
           <div className="border-b border-line px-4 py-2.5">
             <h2 className="text-[13px] font-semibold">Identidade e padrões</h2>
-            <p className="mt-0.5 text-[11px] text-faint">Usados no PDF, no PNG e ao criar novos períodos.</p>
+            <p className="mt-0.5 text-[12px] text-faint">Usados no PDF, no PNG e ao criar novos períodos.</p>
           </div>
           <div className="flex flex-col gap-3 p-4">
             <Field label="Nome da igreja">
@@ -150,7 +150,7 @@ export function ToolsPage() {
         <section className="panel">
           <div className="border-b border-line px-4 py-2.5">
             <h2 className="text-[13px] font-semibold">Exportar CSV</h2>
-            <p className="mt-0.5 text-[11px] text-faint">Para conferir fora do app ou levar dados para outro banco.</p>
+            <p className="mt-0.5 text-[12px] text-faint">Para conferir fora do app ou levar dados para outro banco.</p>
           </div>
           <div className="flex flex-col gap-3 p-4">
             <div className="flex gap-2">
@@ -174,7 +174,7 @@ export function ToolsPage() {
             >
               <HardDriveDownload size={16} className="text-info" />
               <span className="flex-1">Pacote completo (ZIP)</span>
-              <span className="text-[11px] text-faint">todas as tabelas</span>
+              <span className="text-[12px] text-faint">todas as tabelas</span>
             </a>
           </div>
         </section>
@@ -182,7 +182,7 @@ export function ToolsPage() {
         <section className="panel">
           <div className="border-b border-line px-4 py-2.5">
             <h2 className="text-[13px] font-semibold">Importar CSV</h2>
-            <p className="mt-0.5 text-[11px] text-faint">Sempre mostra a prévia antes de aplicar. A importação roda em transação.</p>
+            <p className="mt-0.5 text-[12px] text-faint">Sempre mostra a prévia antes de aplicar. A importação roda em transação.</p>
           </div>
           <div className="flex flex-col gap-3 p-4">
             <div className="grid grid-cols-2 gap-2">
@@ -203,7 +203,7 @@ export function ToolsPage() {
                   </Select>
                 </Field>
               ) : (
-                <div className="flex items-end pb-1 text-[11px] text-faint">
+                <div className="flex items-end pb-1 text-[12px] text-faint">
                   O arquivo precisa de period_label, datas, evento, papel e vaga.
                 </div>
               )}
@@ -252,7 +252,7 @@ export function ToolsPage() {
                   <p className="mt-2 text-danger">Colunas ausentes: {preview.missing.join(", ")}</p>
                 ) : null}
                 {preview.sample ? (
-                  <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-all text-[11px] text-muted scroll-thin">
+                  <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-all text-[12px] text-muted scroll-thin">
                     {JSON.stringify(preview.sample, null, 2)}
                   </pre>
                 ) : null}
@@ -265,7 +265,7 @@ export function ToolsPage() {
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <div>
               <h2 className="text-[13px] font-semibold">Banco e backups</h2>
-              <p className="mt-0.5 text-[11px] text-faint">Backup automático antes de publicar, importar e restaurar.</p>
+              <p className="mt-0.5 text-[12px] text-faint">Backup automático antes de publicar, importar e restaurar.</p>
             </div>
             <Button size="sm" variant="secondary" onClick={() => backupMutation.mutate()} disabled={backupMutation.isPending}>
               <DatabaseBackup size={14} /> Backup agora
@@ -278,8 +278,8 @@ export function ToolsPage() {
               ) : (
                 (backups ?? []).map((backup) => (
                   <div key={backup.name} className="flex items-center justify-between rounded-[6px] border border-line bg-sunken px-2.5 py-2">
-                    <span className="num text-[11px]">{backup.name}</span>
-                    <span className="text-[11px] text-faint">
+                    <span className="num text-[12px]">{backup.name}</span>
+                    <span className="text-[12px] text-faint">
                       {(backup.size / 1024).toFixed(0)} KB · {formatDateTime(backup.modified_at)}
                     </span>
                   </div>
@@ -299,7 +299,7 @@ export function ToolsPage() {
                   }}
                 />
               </label>
-              {restoreFile ? <span className="text-[11px] text-faint">{restoreFile.name}</span> : null}
+              {restoreFile ? <span className="text-[12px] text-faint">{restoreFile.name}</span> : null}
             </div>
           </div>
         </section>

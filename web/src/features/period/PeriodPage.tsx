@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowRight,
   CalendarPlus,
   Check,
   ChevronRight,
@@ -9,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useBootstrap, useSchedule } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
 import { useDraftGuard } from "../../app/draft-guard";
@@ -32,7 +34,7 @@ import type { ScheduleEvent } from "../../types";
 
 const WEEKDAY_SHORT = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 
-type Extra = { date: string; template_id: number | null; name: string };
+type Extra = { date: string; template_id: number | null; name: string; origin: "extra" | "kept" };
 
 type DraftPayload = {
   label: string;
@@ -82,12 +84,14 @@ export function PeriodPage() {
   const { data: schedule } = useSchedule(periodId);
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { setDraft } = useDraftGuard();
+  const { setDraft, guardNavigation } = useDraftGuard();
+  const navigate = useNavigate();
 
   const period = schedule?.period ?? null;
   const events = useMemo(() => schedule?.events ?? [], [schedule?.events]);
   const templates = bootstrap?.templates ?? [];
   const roles = bootstrap?.roles ?? [];
+  const periods = bootstrap?.periods ?? [];
   const desktop = useMediaQuery("(min-width: 1024px)");
 
   const [label, setLabel] = useState("");
@@ -145,11 +149,12 @@ export function PeriodPage() {
     );
     setExtras(
       events
-        .filter((event) => event.origin === "extra")
+        .filter((event) => event.origin === "extra" || (event.origin === "kept" && !isProtected(event)))
         .map((event) => ({
           date: event.date,
           template_id: event.template_id,
           name: event.name ?? "",
+          origin: event.origin === "kept" ? "kept" : "extra",
         })),
     );
     setFullParticipation(period.full_participation);
@@ -166,11 +171,12 @@ export function PeriodPage() {
           Object.entries(period.recurrence ?? {}).map(([key, value]) => [Number(key), Number(value)]),
         ),
         extras: events
-          .filter((event) => event.origin === "extra")
+          .filter((event) => event.origin === "extra" || (event.origin === "kept" && !isProtected(event)))
           .map((event) => ({
             date: event.date,
             template_id: event.template_id,
             name: event.name ?? "",
+            origin: event.origin === "kept" ? "kept" : "extra",
           })),
       }),
     );
@@ -197,7 +203,7 @@ export function PeriodPage() {
       desired.set(extra.date, {
         template_id: extra.template_id,
         name: extra.name.trim() || null,
-        origin: "extra",
+        origin: extra.origin,
       });
     }
     const existing = new Map(events.map((event) => [event.date, event]));
@@ -240,6 +246,7 @@ export function PeriodPage() {
           date: extra.date,
           template_id: extra.template_id,
           name: extra.name.trim() || null,
+          origin: extra.origin,
         })),
       }),
     onSuccess: async () => {
@@ -247,8 +254,6 @@ export function PeriodPage() {
       await invalidate();
       setConfirmPublished(false);
       toast.push({ title: "Período salvo", tone: "success" });
-      const firstNew = preview.create[0] ?? dates[0];
-      if (firstNew && !selected) setSelected(firstNew);
     },
     onError: (error: Error) => {
       setConfirmPublished(false);
@@ -376,6 +381,13 @@ export function PeriodPage() {
     setDemandDraft(next);
   }, [selectedEvent, templates, roles]);
 
+  const setOverride = (day: string, templateId: number) => {
+    setExtras((current) => [
+      ...current.filter((extra) => extra.date !== day),
+      { date: day, template_id: templateId, name: "", origin: "kept" },
+    ]);
+  };
+
   const addExtra = () => {
     if (!newDate) return;
     const name = newNoTemplate ? newName.trim() : "";
@@ -386,9 +398,8 @@ export function PeriodPage() {
     }
     setExtras((current) => [
       ...current.filter((extra) => extra.date !== newDate),
-      { date: newDate, template_id: templateId, name },
+      { date: newDate, template_id: templateId, name, origin: "extra" },
     ]);
-    setSelected(newDate);
     setNewDate("");
     setNewName("");
     setNewNoTemplate(false);
@@ -403,7 +414,7 @@ export function PeriodPage() {
       setSelected(null);
       return;
     }
-    if (selectedEvent?.origin === "kept") {
+    if (selectedEvent?.origin === "kept" && !extras.some((extra) => extra.date === selected)) {
       setRemoveKeptOpen(true);
       return;
     }
@@ -501,7 +512,22 @@ export function PeriodPage() {
         title="Período"
         meta={
           <>
-            <span>{dates.length} datas</span>
+            <Select
+              aria-label="Período em edição"
+              className="h-7 w-[190px] text-[12px]"
+              value={periodId ?? ""}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                guardNavigation(() => setPeriodId(next));
+              }}
+            >
+              {periods.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </Select>
+            <span>{plural(dates.length, "data", "datas")}</span>
             {dirty ? <Badge tone="warning">Não salvo</Badge> : null}
           </>
         }
@@ -516,6 +542,9 @@ export function PeriodPage() {
               disabled={!desktop || saveMutation.isPending || !dirty}
             >
               <Check size={14} /> {saveMutation.isPending ? "Salvando…" : "Salvar"}
+            </Button>
+            <Button variant="ghost" onClick={() => guardNavigation(() => navigate("/equipe"))}>
+              Equipe <ArrowRight size={14} />
             </Button>
           </>
         }
@@ -541,7 +570,7 @@ export function PeriodPage() {
             <h2 className="text-[13px] font-semibold">Intervalo</h2>
             <Select
               aria-label="Modo de intervalo"
-              className="h-7 w-[132px] text-[11px]"
+              className="h-7 w-[132px] text-[12px]"
               value={mode}
               onChange={(event) => setMode(event.target.value as "duration" | "range")}
             >
@@ -591,9 +620,11 @@ export function PeriodPage() {
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <div>
               <h2 className="text-[13px] font-semibold">Recorrência semanal</h2>
-              <p className="mt-0.5 text-[11px] text-faint">As datas abaixo saem daqui.</p>
+              <p className="mt-0.5 text-[12px] text-faint">As datas abaixo saem daqui.</p>
             </div>
-
+            <Button variant="ghost" size="sm" onClick={() => guardNavigation(() => navigate("/modelos"))}>
+              Editar modelos <ArrowRight size={13} />
+            </Button>
           </div>
           <div className="flex flex-wrap gap-1.5 border-b border-line p-4">
             {WEEKDAY_SHORT.map((short, weekday) => {
@@ -617,7 +648,7 @@ export function PeriodPage() {
             })}
           </div>
           {Object.keys(recurrence).length === 0 ? (
-            <p className="px-4 py-3 text-[11px] text-faint">
+            <p className="px-4 py-3 text-[12px] text-faint">
               Nenhum dia marcado. Sem dia da semana, a lista fica vazia mesmo com o intervalo definido.
             </p>
           ) : (
@@ -664,14 +695,14 @@ export function PeriodPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
             <div>
               <h2 className="text-[13px] font-semibold">Datas do período</h2>
-              <p className="mt-0.5 text-[11px] text-faint">
+              <p className="mt-0.5 text-[12px] text-faint">
                 {dates.length === 0
                   ? "Nenhuma data"
                   : createCount > 0
                     ? `${createCount} a criar`
                     : "Tudo criado"}
                 {removeCount > 0 ? ` · ${removeCount} a remover` : ""}
-                {preview.keep.length > 0 ? ` · ${preview.keep.length} mantida(s)` : ""}
+                {preview.keep.length > 0 ? ` · ${preview.keep.length} ajustada(s)` : ""}
               </p>
             </div>
             <Button
@@ -689,22 +720,8 @@ export function PeriodPage() {
               <Field label="Data">
                 <DatePicker value={newDate} onChange={setNewDate} min={start} max={effectiveEnd} />
               </Field>
-              <div className="flex flex-col justify-end gap-2">
-                <label className="flex items-center gap-2 text-[12px] text-muted">
-                  <input
-                    type="checkbox"
-                    checked={newNoTemplate}
-                    onChange={(event) => setNewNoTemplate(event.target.checked)}
-                    className="h-3.5 w-3.5 accent-[var(--color-accent)]"
-                  />
-                  Sem modelo
-                </label>
-                <Button variant="primary" size="sm" onClick={addExtra} disabled={!newDate}>
-                  <Plus size={13} /> Adicionar
-                </Button>
-              </div>
               {newNoTemplate ? (
-                <Field label="Nome do culto" className="sm:col-span-2">
+                <Field label="Nome do culto">
                   <Input
                     value={newName}
                     onChange={(event) => setNewName(event.target.value)}
@@ -712,7 +729,7 @@ export function PeriodPage() {
                   />
                 </Field>
               ) : (
-                <Field label="Modelo" className="sm:col-span-2">
+                <Field label="Modelo">
                   <Select
                     value={newTemplate === "" ? (templates[0]?.id ?? "") : newTemplate}
                     onChange={(event) => setNewTemplate(Number(event.target.value))}
@@ -725,6 +742,23 @@ export function PeriodPage() {
                   </Select>
                 </Field>
               )}
+              <label className="flex items-center gap-2 text-[12px] text-muted sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={newNoTemplate}
+                  onChange={(event) => setNewNoTemplate(event.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--color-accent)]"
+                />
+                Sem modelo
+              </label>
+              <Button
+                variant="primary"
+                className="w-full sm:col-span-2"
+                onClick={addExtra}
+                disabled={!newDate}
+              >
+                <Plus size={14} /> Adicionar
+              </Button>
             </div>
           ) : null}
 
@@ -748,7 +782,7 @@ export function PeriodPage() {
                 }, {}),
               ).map(([month, days]) => (
                 <div key={month}>
-                  <div className="flex items-center justify-between border-b border-line bg-sunken px-4 py-1.5 text-[11px] text-faint">
+                  <div className="flex items-center justify-between border-b border-line bg-sunken px-4 py-1.5 text-[12px] text-faint">
                     <span>{monthHeading(days[0]).replace(/^./, (char) => char.toUpperCase())}</span>
                     <span>{plural(days.length, "data", "datas")}</span>
                   </div>
@@ -776,8 +810,9 @@ export function PeriodPage() {
                           <span className="min-w-0 flex-1 truncate text-[13px]">{selectedName(day)}</span>
                           <span className="flex shrink-0 items-center gap-1.5">
                             {target?.origin === "extra" ? <Badge tone="info">avulsa</Badge> : null}
-                            {kept ? <Badge tone="warning">mantida</Badge> : null}
-                            {!event ? <Badge tone="success">nova</Badge> : null}
+                            {target?.origin === "kept" || kept ? (
+                              <span className="text-[11px] text-warning">ajustada</span>
+                            ) : null}
                             <ChevronRight size={13} className="text-faint" />
                           </span>
                         </button>
@@ -802,7 +837,7 @@ export function PeriodPage() {
             />
             <Field
               label="Continuidade"
-              hint="Quanto o solver evita repetir a mesma pessoa em cultos seguidos."
+              hint="Alta evita a mesma pessoa em cultos seguidos; baixa permite repetir."
             >
               <Select
                 value={continuity}
@@ -813,7 +848,7 @@ export function PeriodPage() {
                 <option value="high">Alta</option>
               </Select>
             </Field>
-            <p className="text-[11px] text-faint">
+            <p className="text-[12px] text-faint">
               Cada pessoa tem um limite próprio de escalas a cada 30 dias, definido na Equipe.
             </p>
           </div>
@@ -844,7 +879,9 @@ export function PeriodPage() {
           selectedTarget
             ? selectedTarget.origin === "extra"
               ? "Data avulsa, só neste dia."
-              : "Vem da recorrência semanal."
+              : selectedTarget.origin === "kept"
+                ? "Ajustada só nesta data."
+                : "Segue a recorrência semanal."
             : selectedEvent?.origin === "kept"
               ? "Mantida por pino ou troca manual."
               : undefined
@@ -859,17 +896,12 @@ export function PeriodPage() {
               <>
                 {selectedTarget.origin === "recurrence" ? (
                   <Field
-                    label="Modelo"
-                    hint={`Trocar aqui muda todas as ${weekdayName(selectedWeekday ?? 0).toLowerCase()}s.`}
+                    label="Modelo desta data"
+                    hint={`Só esta data. As outras ${weekdayName(selectedWeekday ?? 0).toLowerCase()}s continuam como estão.`}
                   >
                     <Select
                       value={selectedTarget.template_id ?? ""}
-                      onChange={(event) =>
-                        setRecurrence((current) => ({
-                          ...current,
-                          [selectedWeekday ?? 0]: Number(event.target.value),
-                        }))
-                      }
+                      onChange={(event) => setOverride(selected, Number(event.target.value))}
                     >
                       {templates.map((template) => (
                         <option key={template.id} value={template.id}>
@@ -878,6 +910,34 @@ export function PeriodPage() {
                       ))}
                     </Select>
                   </Field>
+                ) : selectedTarget.origin === "kept" ? (
+                  <>
+                    <Field
+                      label="Modelo desta data"
+                      hint="Esta data foi ajustada e não segue mais o modelo do dia da semana."
+                    >
+                      <Select
+                        value={selectedTarget.template_id ?? ""}
+                        onChange={(event) => setOverride(selected, Number(event.target.value))}
+                      >
+                        {templates.map((template) => (
+                          <option key={template.id} value={template.id}>
+                            {template.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    {recurrence[selectedWeekday ?? 0] ? (
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          setExtras((current) => current.filter((extra) => extra.date !== selected));
+                        }}
+                      >
+                        Voltar a seguir a recorrência
+                      </Button>
+                    ) : null}
+                  </>
                 ) : (
                   <>
                     <Field label="Nome do culto">
@@ -931,7 +991,7 @@ export function PeriodPage() {
               <div className="flex flex-col gap-2 border-t border-line pt-4">
                 <div className="flex items-center justify-between">
                   <p className="text-[12px] font-medium">Vagas desta data</p>
-                  <span className="num text-[11px] text-faint">
+                  <span className="num text-[12px] text-faint">
                     {Object.values(demandDraft).reduce((sum, row) => sum + row.max, 0)} vagas
                   </span>
                 </div>
@@ -973,7 +1033,7 @@ export function PeriodPage() {
                     </div>
                   );
                 })}
-                <div className="flex items-center justify-between text-[11px] text-faint">
+                <div className="flex items-center justify-between text-[12px] text-faint">
                   <span>mínimo · máximo</span>
                   <Button
                     size="sm"
@@ -986,14 +1046,14 @@ export function PeriodPage() {
                 </div>
               </div>
             ) : (
-              <p className="text-[11px] text-faint">
+              <p className="text-[12px] text-faint">
                 Salve o período para definir papéis e vagas desta data.
               </p>
             )}
 
             <Button variant="danger" onClick={removeSelected}>
               <Trash2 size={14} />
-              {selectedEvent?.origin === "kept"
+              {selectedEvent?.origin === "kept" && !extras.some((extra) => extra.date === selected)
                 ? "Remover do período"
                 : selectedTarget?.origin === "recurrence"
                   ? `Remover todas as ${weekdayName(selectedWeekday ?? 0).toLowerCase()}s`
@@ -1120,7 +1180,7 @@ function CreatePeriodDialog({
               aria-pressed={mode === value}
               onClick={() => setMode(value)}
               className={cn(
-                "h-7 rounded-[4px] border px-2 text-[11px] transition-colors",
+                "h-7 rounded-[4px] border px-2 text-[12px] transition-colors",
                 mode === value
                   ? "border-accent/50 bg-accent/10 text-accent"
                   : "border-line text-muted hover:text-ink",
@@ -1150,7 +1210,7 @@ function CreatePeriodDialog({
             </Field>
           )}
         </div>
-        <p className="text-[11px] text-faint">
+        <p className="text-[12px] text-faint">
           A recorrência semanal começa vazia. Você escolhe os dias depois de criar.
         </p>
       </div>

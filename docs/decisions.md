@@ -201,3 +201,39 @@ Decisão:
 - O downgrade da migration de recorrência é bloqueado se houver data sem modelo.
 
 Consequências: o pipeline falha com mensagem, não com 500, e não apaga trabalho manual sem aviso.
+
+## 2026-12-05 - Topo sem barra lateral e seletor na etapa
+
+Contexto: a barra lateral ainda competia com a grade, e o seletor de período no topo permitia trocar de contexto sem passar pelo fluxo.
+
+Decisão: a barra lateral some. Publicações, Modelos e Ferramentas vão para a barra do topo, ao lado de vagas e conflitos. O topo só mostra o período atual e o intervalo; o seletor de período vive na aba Período. Cada etapa termina com um link explícito para a próxima.
+
+Consequências: menos superfície fixa, mais foco na etapa atual. O usuário sempre sabe onde está e qual é o próximo passo.
+
+## 2026-12-05 - Tipografia própria
+
+Contexto: Geist em tudo deixava a interface genérica.
+
+Decisão: Bricolage Grotesque para títulos e nome do período, Instrument Sans para a interface e JetBrains Mono para números e datas. A escala mínima sobe para 12px em metadados.
+
+Consequências: a hierarquia fica visível sem depender de caixas e badges.
+
+## 2026-12-05 - Data individual, publicações e documento
+
+Contexto: trocar o modelo de uma data mudava todas as do mesmo dia da semana; o histórico ocupava a tela de Publicar; e o PDF só existia se tivesse sido gerado antes.
+
+Decisão:
+- Trocar o modelo de uma data cria um ajuste só dela (`origin="kept"`). Ela sobrevive à remoção do dia da semana e aparece como "ajustada".
+- O histórico sai de Publicar e vira a página Publicações, na base.
+- PDF, PNG e CSV são gerados sob demanda ao baixar, inclusive para publicações antigas.
+- Despublicar vive só em Publicações.
+
+Consequências: uma data especial não contamina as outras; o documento nunca fica preso a uma geração antiga; Publicar fica só com o gate e o download.
+
+## 2026-12-05 - Arrastar na escala
+
+Contexto: editar cada vaga pelo inspetor é lento para trocas simples.
+
+Decisão: células preenchidas podem ser arrastadas. Soltar sobre outra pessoa troca as duas; soltar em vaga vazia move. O servidor valida papel, indisponibilidade, dia e limite como na edição manual.
+
+Consequências: troca rápida sem abrir o inspetor. O erro continua aparecendo em toast quando o movimento é inválido.

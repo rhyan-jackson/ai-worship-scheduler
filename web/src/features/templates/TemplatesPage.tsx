@@ -137,7 +137,7 @@ export function TemplatesPage() {
                   )}
                 >
                   <span>{template.name}</span>
-                  <span className="text-[11px] text-faint">{template.usage} usos</span>
+                  <span className="text-[12px] text-faint">{template.usage} usos</span>
                 </button>
               ))}
             </div>
@@ -182,7 +182,7 @@ export function TemplatesPage() {
                 </Field>
 
                 <div className="overflow-hidden rounded-[6px] border border-line">
-                  <div className="grid grid-cols-[1fr_90px_90px_40px] items-center bg-sunken px-3 py-2 text-[11px] text-faint">
+                  <div className="grid grid-cols-[1fr_90px_90px_40px] items-center bg-sunken px-3 py-2 text-[12px] text-faint">
                     <span>Papel</span>
                     <span>Mínimo</span>
                     <span>Máximo</span>
@@ -264,7 +264,7 @@ export function TemplatesPage() {
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-faint">
+                  <span className="text-[12px] text-faint">
                     {selected.usage > 0 ? `Usado em ${selected.usage} data(s)` : "Não usado em nenhuma data"}
                   </span>
                   <Button variant="primary" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>

@@ -56,9 +56,10 @@ Desktop é o alvo de edição. No celular a escala é somente leitura.
 ## Fluxo
 
 Período, Equipe, Escala e Publicar, nessa ordem, numa trilha de círculos conectados na barra do topo.
-O círculo da etapa concluída fica preenchido; a barra lateral começa recolhida e guarda só a base.
-O Período é rascunho e pede confirmação ao sair sem salvar; o resto persiste no clique.
-Publicar e exportar vivem na etapa Publicar, não na Escala.
+O círculo da etapa concluída fica preenchido. A base (Publicações, Modelos e Ferramentas) fica
+na barra do topo; o seletor de período vive na aba Período. Cada etapa termina com um link para a
+próxima. O Período é rascunho e pede confirmação ao sair sem salvar; o resto persiste no clique.
+Publicar e exportar vivem na etapa Publicar; o histórico e o download ficam em Publicações.
 
 ## Dados e saída
 

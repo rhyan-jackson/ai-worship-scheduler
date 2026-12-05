@@ -1,11 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
-  ArrowDownToLine,
+  ArrowRight,
   Check,
   CircleAlert,
   History,
-  Lock,
   Pin,
   PinOff,
   Play,
@@ -85,6 +84,21 @@ export function SchedulePage() {
     onError: (error: Error) => toast.push({ title: "Não foi possível editar", description: error.message, tone: "error" }),
   });
 
+  const moveMutation = useMutation({
+    mutationFn: async ({ from, to }: { from: Slot; to: Slot }) => {
+      if (to.member_id && from.member_id) {
+        await api.patchAssignment(to.id, { member_id: from.member_id, pinned: false });
+        await api.patchAssignment(from.id, { member_id: to.member_id, pinned: false });
+      } else {
+        await api.patchAssignment(to.id, { member_id: from.member_id, pinned: false });
+        await api.patchAssignment(from.id, { member_id: null, pinned: false });
+      }
+    },
+    onSuccess: () => invalidate(),
+    onError: (error: Error) =>
+      toast.push({ title: "Não foi possível mover", description: error.message, tone: "error" }),
+  });
+
   const solveMutation = useMutation({
     mutationFn: () => api.solve(periodId as number),
     onSuccess: (response) => {
@@ -152,7 +166,6 @@ export function SchedulePage() {
     };
   }, [jobId]);
 
-  const period = schedule?.period ?? null;
   const events = schedule?.events ?? [];
   const members = schedule?.members ?? [];
   const realConflicts = (schedule?.conflicts ?? []).filter(
@@ -281,13 +294,12 @@ export function SchedulePage() {
   ).length;
 
   return (
-    <div className="flex min-h-full flex-col pb-2">
+    <div className="flex h-full flex-col">
       <PageHeader
         title="Escala"
-        subtitle="Resolva, ajuste e publique. Cada célula é uma vaga."
+        subtitle="Resolva, ajuste e publique."
         meta={
           <>
-            <span>{period?.label}</span>
             {openMandatory > 0 ? (
               <span className="text-warning">{plural(openMandatory, "vaga aberta", "vagas abertas")}</span>
             ) : null}
@@ -308,17 +320,13 @@ export function SchedulePage() {
                 </Button>
               </div>
               <Button variant="secondary" onClick={() => navigate("/publicar")}>
-                <Lock size={14} /> Publicar
+                Próximo: Publicar <ArrowRight size={14} />
               </Button>
               <Button variant="primary" onClick={() => solveMutation.mutate()} disabled={Boolean(jobId)}>
                 <Play size={14} /> {jobId ? "Resolvendo…" : "Resolver"}
               </Button>
             </>
-          ) : (
-            <Button variant="secondary" onClick={() => navigate("/publicar")}>
-              <ArrowDownToLine size={14} /> Exportar
-            </Button>
-          )
+          ) : null
         }
       />
 
@@ -391,12 +399,12 @@ export function SchedulePage() {
             <X size={12} /> Limpar
           </Button>
         )}
-        <span className="ml-auto text-[11px] text-faint">
+        <span className="ml-auto text-[12px] text-faint">
           {filteredEvents.length} de {events.length} datas
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto scroll-thin">
+      <div className="min-h-0 flex-1 overflow-x-auto scroll-thin">
         {events.length === 0 ? (
           <EmptyState
             icon={<Wand2 size={26} />}
@@ -409,13 +417,13 @@ export function SchedulePage() {
               <tr>
                 <th
                   rowSpan={2}
-                  className="sticky left-0 top-0 z-30 w-[104px] border-b border-r border-line bg-sunken px-2 py-1.5 text-left text-[11px] font-medium text-faint"
+                  className="sticky left-0 top-0 z-30 w-[104px] border-b border-r border-line bg-sunken px-2 py-1.5 text-left text-[12px] font-medium text-faint"
                 >
                   Dia · Data
                 </th>
                 <th
                   rowSpan={2}
-                  className="sticky left-[104px] top-0 z-30 w-[132px] border-b border-r border-line bg-sunken px-2 py-1.5 text-left text-[11px] font-medium text-faint"
+                  className="sticky left-[104px] top-0 z-30 w-[132px] border-b border-r border-line bg-sunken px-2 py-1.5 text-left text-[12px] font-medium text-faint"
                 >
                   Evento
                 </th>
@@ -423,7 +431,7 @@ export function SchedulePage() {
                   <th
                     key={column.roleId}
                     colSpan={column.count}
-                    className="sticky top-0 z-20 border-b border-r border-line bg-sunken px-2 py-1.5 text-center text-[11px] font-semibold text-muted"
+                    className="sticky top-0 z-20 border-b border-r border-line bg-sunken px-2 py-1.5 text-center text-[12px] font-semibold text-muted"
                   >
                     {column.name}
                   </th>
@@ -434,7 +442,7 @@ export function SchedulePage() {
                   Array.from({ length: column.count }, (_, index) => (
                     <th
                       key={`${column.roleId}-${index}`}
-                      className="sticky top-[29px] z-20 w-[118px] border-b border-r border-line bg-sunken px-2 py-1 text-center text-[11px] font-medium text-faint"
+                      className="sticky top-[29px] z-20 w-[118px] border-b border-r border-line bg-sunken px-2 py-1 text-center text-[12px] font-medium text-faint"
                     >
                       {index + 1}
                     </th>
@@ -446,15 +454,15 @@ export function SchedulePage() {
               {filteredEvents.map((event) => (
                 <tr key={event.id} className="group">
                   <td className="sticky left-0 z-10 border-b border-r border-line bg-surface px-2 py-1.5">
-                    <p className="num text-[11px] font-medium">
+                    <p className="num text-[12px] font-medium">
                       {event.weekday.slice(0, 3)} · {formatDate(event.date).slice(0, 5)}
                     </p>
                   </td>
                   <td className="sticky left-[104px] z-10 border-b border-r border-line bg-surface px-2 py-1.5">
-                    <p className="truncate text-[11px]" title={event.name ?? event.template ?? "Sem modelo"}>
+                    <p className="truncate text-[12px]" title={event.name ?? event.template ?? "Sem modelo"}>
                       {event.name ?? event.template ?? "Sem modelo"}
                     </p>
-                    <p className="flex items-center gap-1 text-[10px] text-faint">
+                    <p className="flex items-center gap-1 text-[12px] text-faint">
                       {event.origin !== "recurrence" ? (
                         <span className={event.origin === "extra" ? "text-info" : "text-warning"}>
                           {event.origin === "extra" ? "avulsa" : "mantida"}
@@ -487,10 +495,30 @@ export function SchedulePage() {
                           <button
                             type="button"
                             disabled={!desktop}
+                            draggable={desktop && Boolean(slot.member)}
+                            onDragStart={(event) => {
+                              event.dataTransfer.setData("text/plain", String(slot.id));
+                              event.dataTransfer.effectAllowed = "move";
+                            }}
+                            onDragOver={(event) => {
+                              if (desktop) event.preventDefault();
+                            }}
+                            onDrop={(event) => {
+                              event.preventDefault();
+                              const fromId = Number(event.dataTransfer.getData("text/plain"));
+                              const from = events
+                                .flatMap((item) => item.slots)
+                                .find((item) => item.id === fromId);
+                              if (from && from.id !== slot.id) {
+                                moveMutation.mutate({ from, to: slot });
+                              }
+                            }}
                             onClick={() => setSelected({ eventId: event.id, roleId: slot.role_id, slotIndex: slot.slot_index })}
                             className={cn(
-                              "relative flex h-10 w-full items-center justify-center gap-1 overflow-hidden rounded-[4px] px-1 text-[11px] font-medium transition-opacity",
-                              slot.member ? "" : "border border-dashed border-line text-faint hover:border-line-strong hover:text-ink",
+                              "relative flex h-10 w-full items-center justify-center gap-1 overflow-hidden rounded-[4px] px-1 text-[12px] font-medium transition-opacity",
+                              slot.member
+                                ? "cursor-grab active:cursor-grabbing"
+                                : "border border-dashed border-line text-faint hover:border-line-strong hover:text-ink",
                               hasConflict && "ring-1 ring-danger",
                               dimmed && "opacity-30",
                             )}
@@ -501,8 +529,8 @@ export function SchedulePage() {
                             }
                             title={
                               slot.member
-                                ? `${slot.member}${slot.pinned ? " · fixado" : ""}${hasConflict ? " · conflito" : ""}`
-                                : "Vaga aberta"
+                                ? `${slot.member}${slot.pinned ? " · fixado" : ""}${hasConflict ? " · conflito" : ""} · arraste para trocar`
+                                : "Vaga aberta · solte alguém aqui"
                             }
                           >
                             {slot.pinned ? <Pin size={9} className="absolute right-1 top-0.5 opacity-70" /> : null}
@@ -520,8 +548,8 @@ export function SchedulePage() {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-line bg-surface px-4 py-2">
-        <span className="mr-1 text-[11px] text-faint">Carga</span>
+      <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-line bg-surface px-4 py-2 scroll-thin">
+        <span className="mr-1 text-[12px] text-faint">Carga</span>
         {members.map((member) => {
           const active = memberFilter === member.id;
           return (
@@ -530,14 +558,14 @@ export function SchedulePage() {
               type="button"
               onClick={() => setMemberFilter(active ? "all" : member.id)}
               className={cn(
-                "inline-flex h-6 items-center gap-1.5 rounded-[4px] border px-1.5 text-[11px]",
+                "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[4px] border px-1.5 text-[12px]",
                 active ? "border-line-strong bg-raised text-ink" : "border-line bg-sunken text-muted hover:text-ink",
               )}
               title={`${member.name} · ${member.window_load ?? member.load}/${member.max_shifts} em 30 dias`}
             >
               <span className="h-2 w-2 rounded-full" style={{ background: member.color }} />
               {member.name.split(" ")[0]}
-              <span className="num text-[11px] text-faint">
+              <span className="num text-[12px] text-faint">
                 {member.window_load ?? member.load}/{member.max_shifts}
               </span>
             </button>
@@ -595,6 +623,7 @@ function SolveBanner({
   onDismiss: () => void;
   onUndo: () => void;
 }) {
+  const navigate = useNavigate();
   const success = result.status === "optimal" || result.status === "feasible";
   const errors = result.diagnostics.filter((item) => item.level === "error");
   return (
@@ -629,6 +658,15 @@ function SolveBanner({
             ))}
           </ul>
         )}
+        {success ? (
+          <button
+            type="button"
+            onClick={() => navigate("/publicar")}
+            className="mt-1.5 inline-flex items-center gap-1 text-[12px] text-accent hover:underline"
+          >
+            Próximo: publicar <ArrowRight size={12} />
+          </button>
+        ) : null}
       </div>
       {success ? (
         <Button size="sm" variant="ghost" onClick={onUndo}>
@@ -692,7 +730,8 @@ function SlotInspector({
       const hasRole = member.roles.some((role) => role.id === slot.role_id);
       const isUnavailable = unavailable.has(member.id);
       const alreadyToday = assignedToday.has(member.id);
-      const overLimit = (member.load ?? 0) >= member.max_shifts;
+      const currentLoad = member.window_load ?? member.load ?? 0;
+      const overLimit = currentLoad >= member.max_shifts && member.id !== slot.member_id;
       let reason = "";
       if (!member.active) reason = "Inativo";
       else if (!hasRole) reason = "Sem o papel";
@@ -737,7 +776,7 @@ function SlotInspector({
           )}
           <div>
             <p className="text-[13px] font-medium">{slot.member ?? "Ninguém escalado"}</p>
-            <p className="text-[11px] text-faint">
+            <p className="text-[12px] text-faint">
               {slot.member ? `${slot.role} ${slot.slot_index}` : "Escolha um membro abaixo"}
               {slot.member && lastPublished[String(slot.member_id)] ? ` · última escala ${formatDate(lastPublished[String(slot.member_id)])}` : ""}
             </p>
@@ -775,11 +814,11 @@ function SlotInspector({
                 <span className="flex-1 text-[12px]">{member.name}</span>
                 {lessDesirable ? <Badge tone="warning">menos desejável</Badge> : null}
                 {eligible ? (
-                  <span className="num text-[11px] text-faint">
+                  <span className="num text-[12px] text-faint">
                     {member.window_load ?? member.load}/{member.max_shifts}
                   </span>
                 ) : (
-                  <span className="text-[11px] text-faint">{reason}</span>
+                  <span className="text-[12px] text-faint">{reason}</span>
                 )}
               </button>
             ))
@@ -787,23 +826,23 @@ function SlotInspector({
         </div>
 
         <div className="rounded-[6px] border border-line bg-sunken p-2.5">
-          <p className="flex items-center gap-1.5 text-[11px] text-faint">
+          <p className="flex items-center gap-1.5 text-[12px] text-faint">
             <History size={11} /> Continuidade
           </p>
-          <p className="mt-1 text-[11px] text-muted">
+          <p className="mt-1 text-[12px] text-muted">
             {schedule.continuity.previous_period
               ? `Publicação anterior: ${schedule.continuity.previous_period.label} · última data ${formatDate(schedule.continuity.previous_period.last_event_date)}`
               : "Sem publicação anterior. Este é o começo da cadeia."}
           </p>
-          <p className="mt-1 text-[11px] text-faint">
+          <p className="mt-1 text-[12px] text-faint">
             Repetir alguém em eventos consecutivos é permitido, mas o solver prefere alternativas com carga parecida.
           </p>
           {slot.member_id && (schedule.member_history?.[String(slot.member_id)] ?? []).length > 0 ? (
             <div className="mt-3 border-t border-line pt-2">
-              <p className="text-[11px] text-faint">Últimas escalas publicadas</p>
+              <p className="text-[12px] text-faint">Últimas escalas publicadas</p>
               <ul className="mt-1 space-y-0.5">
                 {(schedule.member_history?.[String(slot.member_id)] ?? []).slice(0, 5).map((item) => (
-                  <li key={`${item.date}-${item.role}`} className="flex items-center justify-between text-[11px] text-muted">
+                  <li key={`${item.date}-${item.role}`} className="flex items-center justify-between text-[12px] text-muted">
                     <span className="num">{formatDate(item.date)}</span>
                     <span>{item.role}</span>
                   </li>

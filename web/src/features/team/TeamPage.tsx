@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarOff, Check, Pencil, Plus, Shield, Trash2, UserPlus, Users } from "lucide-react";
+import { ArrowRight, CalendarOff, Check, Pencil, Plus, Shield, Trash2, UserPlus, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useBootstrap, useSchedule, useUnavailabilities } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
 import { PageHeader } from "../../components/PageHeader";
@@ -50,6 +51,7 @@ export function TeamPage() {
   const period = schedule?.period ?? null;
   const today = isoDate(new Date());
   const desktop = useMediaQuery("(min-width: 1024px)");
+  const navigate = useNavigate();
 
   const unavailabilityRows = useMemo(
     () => unavailabilities ?? [],
@@ -142,7 +144,7 @@ export function TeamPage() {
     <div className="pb-10">
       <PageHeader
         title="Equipe"
-        subtitle="Quem pode servir, com que limite e em que dias não pode. O limite é por pessoa, a cada 30 dias, e o solver respeita."
+        subtitle="Pessoas, papéis e indisponibilidade."
         meta={
           <>
             <span>{members.length} pessoas</span>
@@ -160,11 +162,14 @@ export function TeamPage() {
         }
         actions={
           <>
-            <Button variant="secondary" onClick={() => setRolesOpen(true)}>
+            <Button variant="secondary" onClick={() => setRolesOpen(true)} disabled={!desktop}>
               <Shield size={14} /> Papéis
             </Button>
-            <Button variant="primary" onClick={() => setMemberDialog("new")}>
+            <Button variant="primary" onClick={() => setMemberDialog("new")} disabled={!desktop}>
               <UserPlus size={14} /> Adicionar membro
+            </Button>
+            <Button variant="ghost" onClick={() => navigate("/")}>
+              Escala <ArrowRight size={14} />
             </Button>
           </>
         }
@@ -174,7 +179,7 @@ export function TeamPage() {
         <section className="panel mb-4 overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <h2 className="text-[13px] font-semibold">Membros</h2>
-            <span className="text-[11px] text-faint">Carga em qualquer janela de 30 dias</span>
+            <span className="text-[12px] text-faint">Carga em qualquer janela de 30 dias</span>
           </div>
           {members.length === 0 ? (
             <EmptyState
@@ -182,7 +187,7 @@ export function TeamPage() {
               title="Nenhum membro cadastrado"
               description="Adicione as pessoas que podem ser escaladas. Cada uma recebe uma cor estável no PDF."
               action={
-                <Button variant="primary" onClick={() => setMemberDialog("new")}>
+                <Button variant="primary" onClick={() => setMemberDialog("new")} disabled={!desktop}>
                   Adicionar membro
                 </Button>
               }
@@ -190,7 +195,7 @@ export function TeamPage() {
           ) : (
             <div className="overflow-x-auto scroll-thin">
               <table className="w-full min-w-[720px] text-left text-[13px]">
-                <thead className="bg-sunken text-[11px] text-faint">
+                <thead className="bg-sunken text-[12px] text-faint">
                   <tr>
                     <th className="px-4 py-2 font-medium">Membro</th>
                     <th className="px-3 py-2 font-medium">Papéis</th>
@@ -204,7 +209,7 @@ export function TeamPage() {
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                           <span
-                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold"
                             style={{ background: member.color, color: contrastText(member.color) }}
                           >
                             {member.name.slice(0, 1)}
@@ -212,7 +217,7 @@ export function TeamPage() {
                           <div className="min-w-0">
                             <p className="truncate font-medium">{member.name}</p>
                             {!member.active ? (
-                              <p className="text-[11px] text-faint">inativo</p>
+                              <p className="text-[12px] text-faint">inativo</p>
                             ) : null}
                           </div>
                         </div>
@@ -263,7 +268,7 @@ export function TeamPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
             <div>
               <h2 className="text-[13px] font-semibold">Indisponibilidade</h2>
-              <p className="mt-0.5 text-[11px] text-faint">
+              <p className="mt-0.5 text-[12px] text-faint">
                 Marque quem não pode em cada dia do período, ou adicione uma data fora dele.
               </p>
             </div>
@@ -274,7 +279,7 @@ export function TeamPage() {
                   aria-pressed={showOutside}
                   onClick={() => setShowOutside((current) => !current)}
                   className={cn(
-                    "inline-flex h-7 items-center gap-1.5 rounded-[4px] border px-2 text-[11px]",
+                    "inline-flex h-7 items-center gap-1.5 rounded-[4px] border px-2 text-[12px]",
                     showOutside
                       ? "border-info/40 bg-info/10 text-info"
                       : "border-line text-muted hover:text-ink",
@@ -283,7 +288,7 @@ export function TeamPage() {
                   Fora do período ({outsideRows.length})
                 </button>
               ) : null}
-              <label className="flex items-center gap-2 text-[11px] text-muted">
+              <label className="flex items-center gap-2 text-[12px] text-muted">
                 <input
                   type="checkbox"
                   checked={showPast}
@@ -329,14 +334,14 @@ export function TeamPage() {
 
           {showOutside && outsideRows.length > 0 ? (
             <div className="border-b border-info/20 bg-info/5 px-4 py-3">
-              <p className="text-[11px] font-medium text-info">Fora do período</p>
+              <p className="text-[12px] font-medium text-info">Fora do período</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {outsideRows.map((row) => {
                   const member = members.find((item) => item.id === row.member_id);
                   return (
                     <span
                       key={row.id}
-                      className="inline-flex items-center gap-1.5 rounded-[4px] border border-info/30 bg-surface px-2 py-1 text-[11px]"
+                      className="inline-flex items-center gap-1.5 rounded-[4px] border border-info/30 bg-surface px-2 py-1 text-[12px]"
                     >
                       <span className="num">{formatDate(row.date)}</span>
                       <span className="text-muted">{member?.name ?? `#${row.member_id}`}</span>
@@ -365,7 +370,7 @@ export function TeamPage() {
           {!period ? (
             <EmptyState
               title="Sem período selecionado"
-              description="Escolha um período na barra superior para ver os dias."
+              description="Escolha um período na aba Período para ver os dias."
               icon={<CalendarOff size={24} />}
             />
           ) : days.length === 0 ? (
@@ -374,25 +379,31 @@ export function TeamPage() {
               description="Ligue “Mostrar dias passados” para conferir o que já foi marcado."
             />
           ) : (
-            <div className="overflow-x-auto scroll-thin">
-              <table className="w-full min-w-max border-separate border-spacing-0 text-[11px]">
+            <div className="max-h-[56vh] overflow-auto scroll-thin">
+              <table className="w-full min-w-[1012px] table-fixed border-separate border-spacing-0 text-[12px]">
+                <colgroup>
+                  <col style={{ width: 180 }} />
+                  {days.map((day) => (
+                    <col key={day} />
+                  ))}
+                </colgroup>
                 <thead>
                   <tr>
-                    <th className="sticky left-0 z-20 w-[136px] border-b border-r border-line bg-sunken px-3 py-1.5 text-left font-medium tracking-wide text-faint">
+                    <th className="sticky left-0 top-0 z-30 border-b border-r border-line bg-sunken px-3 py-2 text-left font-medium text-faint">
                       Membro
                     </th>
                     {days.map((day) => (
                       <th
                         key={day}
                         className={cn(
-                          "w-[30px] border-b border-line bg-sunken py-1 text-center font-normal",
+                          "sticky top-0 z-20 border-b border-r border-line bg-sunken py-1.5 text-center font-normal",
                           weekdayIndex(day) >= 5 ? "text-muted" : "text-faint",
                           day.endsWith("-01") && "border-l border-l-line-strong",
                         )}
                         title={formatDate(day)}
                       >
-                        <span className="block text-[10px]">{WEEKDAY_LABEL[weekdayIndex(day)]}</span>
-                        <span className="num block text-[11px]">{day.slice(8, 10)}</span>
+                        <span className="block text-[11px]">{WEEKDAY_LABEL[weekdayIndex(day)]}</span>
+                        <span className="num block text-[12px]">{day.slice(8, 10)}</span>
                       </th>
                     ))}
                   </tr>
@@ -419,7 +430,10 @@ export function TeamPage() {
                         return (
                           <td
                             key={day}
-                            className={cn("border-b border-line p-0", day.endsWith("-01") && "border-l border-l-line-strong")}
+                            className={cn(
+                              "border-b border-r border-line p-0",
+                              day.endsWith("-01") && "border-l border-l-line-strong",
+                            )}
                           >
                             <button
                               type="button"
@@ -434,7 +448,7 @@ export function TeamPage() {
                                 })
                               }
                               className={cn(
-                                "flex h-7 w-[30px] items-center justify-center transition-colors",
+                                "flex h-8 w-8 items-center justify-center transition-colors",
                                 marked && "bg-danger/25 text-danger hover:bg-danger/35",
                                 !marked && !disabled && "text-transparent hover:bg-raised hover:text-faint",
                                 disabled && "cursor-not-allowed text-transparent",
