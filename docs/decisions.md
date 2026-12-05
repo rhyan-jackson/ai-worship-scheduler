@@ -300,3 +300,11 @@ Contexto: a Bricolage dava personalidade aos títulos, mas a Instrument Sans e a
 Decisão: manter Bricolage Grotesque nos títulos e no nome do período, trocar a interface para Source Sans 3 e os números, datas e contagens para IBM Plex Mono. As fontes vêm do Fontsource, embarcadas no build, sem CDN.
 
 Consequências: a tabela fica mais legível em densidade e os números ganham personalidade sem competir com o texto. O `DESIGN.md` registra o trio; a página local de comparação foi removida.
+
+## 2026-12-05 - Sem fonte mono
+
+Contexto: a IBM Plex Mono em datas e contagens dava um ar de painel de desenvolvedor, e a Source Sans 3 já entrega dígitos de largura fixa.
+
+Decisão: remover a IBM Plex Mono e o token `--font-mono`. A classe `.num` passa a usar apenas `font-variant-numeric: tabular-nums` na Source Sans 3.
+
+Consequências: o app fica com duas fontes, Bricolage Grotesque e Source Sans 3. O alinhamento de números e datas continua, sem mono.
