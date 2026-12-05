@@ -71,6 +71,9 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 - Etapa da trilha: círculo de 22px, conector de 16px, número em tabular nums. Concluída enche o
   círculo de accent com check escuro; pendente fica em borda hairline; erro usa `danger`.
   O conector antes de uma etapa concluída usa accent; para uma etapa pendente, `line-strong`.
+- Sem período: Escala e Publicar mostram Lock e ficam desabilitadas na trilha. As rotas `/` e
+  `/publicar` redirecionam para Período.
+- Período vazio: só o CTA central Criar período. O cabeçalho não repete a ação.
 - Quadro de página: todas as abas usam o mesmo contêiner centralizado, `max-w-5xl`, com 16px de
   gutter no mobile e 24px a partir de `lg`.
 - Um único lugar para publicar e exportar: a etapa Publicar. A Escala só leva até ela.

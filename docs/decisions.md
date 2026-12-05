@@ -364,3 +364,11 @@ Contexto: as bolas concluídas ficavam verdes, mas o traço entre elas continuav
 Decisão: o conector antes de uma etapa concluída usa `accent`. O traço para uma etapa pendente continua `line-strong`.
 
 Consequências: o caminho entre etapas concluídas fica contínuo e não sugere que a próxima etapa já foi feita.
+
+## 2026-12-05 - Sem período, Escala e Publicar bloqueadas
+
+Contexto: sem período, a trilha permitia entrar em Escala e Publicar, que mostravam um estado vazio e repetiam a ação de criar período.
+
+Decisão: quando não existe período, Escala e Publicar mostram Lock, ficam desabilitadas e as rotas `/` e `/publicar` redirecionam para Período. O cabeçalho do Período vazio perde o botão Novo período; fica só o CTA central Criar período. Com período existente, o botão do cabeçalho volta.
+
+Consequências: o único caminho a partir do zero é criar o período. Não há tela intermediária nem ação duplicada.

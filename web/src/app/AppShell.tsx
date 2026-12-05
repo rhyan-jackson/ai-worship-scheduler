@@ -5,6 +5,7 @@ import {
   History,
   LayoutGrid,
   Library,
+  Lock,
   Send,
   Settings2,
   Users,
@@ -78,11 +79,13 @@ function FlowStep({
   index,
   state,
   active,
+  locked,
 }: {
   step: (typeof STEPS)[number];
   index: number;
   state: { ok: boolean; error: boolean; detail: string };
   active: boolean;
+  locked: boolean;
 }) {
   const navigate = useNavigate();
   const { guardNavigation } = useDraftGuard();
@@ -91,25 +94,47 @@ function FlowStep({
     <button
       type="button"
       aria-current={active ? "step" : undefined}
+      aria-disabled={locked || undefined}
+      disabled={locked}
+      title={locked ? "Crie um período para liberar" : undefined}
       onClick={() => guardNavigation(() => navigate(step.to))}
-      className="group flex min-w-0 flex-1 items-center gap-2 px-1 py-1.5 md:flex-none"
+      className={cn(
+        "group flex min-w-0 flex-1 items-center gap-2 px-1 py-1.5 md:flex-none",
+        locked && "cursor-not-allowed",
+      )}
     >
       <span
         className={cn(
           "num flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border text-[13.5px] transition-colors",
-          done && "border-accent bg-accent text-accent-ink",
-          !done && state.error && "border-danger/70 text-danger",
-          !done && !state.error && "border-line-strong text-faint",
-          active && !done && !state.error && "border-accent/70 text-accent",
+          locked
+            ? "border-line-strong text-faint"
+            : cn(
+                done && "border-accent bg-accent text-accent-ink",
+                !done && state.error && "border-danger/70 text-danger",
+                !done && !state.error && "border-line-strong text-faint",
+                active && !done && !state.error && "border-accent/70 text-accent",
+              ),
         )}
       >
-        {done ? <Check size={12} strokeWidth={3} /> : state.error ? <CircleAlert size={12} /> : index + 1}
+        {locked ? (
+          <Lock size={11} />
+        ) : done ? (
+          <Check size={12} strokeWidth={3} />
+        ) : state.error ? (
+          <CircleAlert size={12} />
+        ) : (
+          index + 1
+        )}
       </span>
       <span className="flex min-w-0 flex-col text-left leading-tight">
         <span
           className={cn(
             "truncate text-[13.5px] md:text-[14.5px]",
-            active ? "font-medium text-ink" : "text-muted group-hover:text-ink",
+            locked
+              ? "text-faint"
+              : active
+                ? "font-medium text-ink"
+                : "text-muted group-hover:text-ink",
           )}
         >
           {step.label}
@@ -117,14 +142,20 @@ function FlowStep({
         <span
           className={cn(
             "hidden truncate text-[13.5px] md:block",
-            state.error ? "text-danger" : "text-faint",
+            state.error && !locked ? "text-danger" : "text-faint",
           )}
         >
-          {state.detail}
+          {locked ? "crie um período" : state.detail}
         </span>
       </span>
       <span className="sr-only">
-        {done ? ", concluída" : state.error ? ", com pendência" : ", pendente"}
+        {locked
+          ? ", bloqueada, crie um período"
+          : done
+            ? ", concluída"
+            : state.error
+              ? ", com pendência"
+              : ", pendente"}
       </span>
     </button>
   );
@@ -164,6 +195,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const flow = useFlowState();
   const isActive = useIsActive();
+  const { data: bootstrap } = useBootstrap();
+  const periodKnown = bootstrap !== undefined;
+  const hasPeriod = (bootstrap?.periods.length ?? 0) > 0;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-bg text-ink">
@@ -174,7 +208,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         {STEPS.map((step, index) => (
           <div key={step.to} className="flex min-w-0 flex-1 items-center md:flex-none">
-            <FlowStep step={step} index={index} state={flow[step.key]} active={isActive(step.to, step.end)} />
+            <FlowStep
+              step={step}
+              index={index}
+              state={flow[step.key]}
+              active={isActive(step.to, step.end)}
+              locked={
+                periodKnown &&
+                !hasPeriod &&
+                (step.key === "schedule" || step.key === "publish")
+              }
+            />
             {index < STEPS.length - 1 ? (
               <span
                 className={cn(
