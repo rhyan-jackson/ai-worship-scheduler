@@ -19,8 +19,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -214,3 +214,11 @@ __marimo__/
 # Data and Outputs
 data/
 out/
+
+# Web app
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+web/.vite/
+.impeccable/

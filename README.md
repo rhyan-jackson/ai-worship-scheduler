@@ -1,50 +1,87 @@
-# AI Church Rotation
+# Escala
 
-AI Church Rotation is an automated scheduling tool designed specifically for worship teams and church volunteer groups. Its purpose is to take the hassle out of monthly or quarterly planning by automatically assigning members to services based on their skills, availability, and specific event requirements.
+Planejador local de escala para cultos. Mantém membros, papéis, modelos de culto, datas, indisponibilidades e exceções em SQLite; o solver monta a escala respeitando as regras; a publicação vira PDF e PNG.
 
-## How the Algorithm Works
+## Requisitos
 
-The core of the project relies on **Constraint Programming**. The application translates your real-world scheduling rules into a mathematical model and finds a feasible, optimal schedule.
+- Python 3.11+
+- Node 22+
+- `uv` para o ambiente Python
 
-In a short and concise form, the algorithm:
-1. **Loads Requirements**: Looks at the schedule of events and determines exactly which roles (and how many people per role) are needed based on predefined templates.
-2. **Applies Constraints**: Filters possible assignments to ensure:
-   - Members are only assigned to roles they know.
-   - Members are never scheduled on dates they marked as unavailable.
-   - Members do not exceed their `max_shifts` quota for the period.
-3. **Solves**: Computes the optimal combination of volunteers that fulfills all role minimums and maximums across all scheduled events.
+## Começar
 
-## Usage Guide
-
-To use the tool, you will primarily interact with two scripts.
-
-### 1. Generating a Schedule Skeleton
-Instead of manually typing out every single date for a month or year, you can generate a base schedule.
-1. Open `src/generate_schedule_skeleton.py`.
-2. Edit `START_DATE`, `END_DATE`, and `WEEKDAY_CONFIG` to match the period and recurring services you want to plan.
-3. Run the script from your terminal:
-   ```bash
-   python -m src.generate_schedule_skeleton
-   ```
-This will automatically generate a `schedule.csv` inside your `data/` folder, mapping your dates to their respective service templates.
-
-### 2. Running the Solver
-Once all your data files (members, templates, schedule, etc.) are set up in the `data/` folder, you can run the optimization algorithm:
 ```bash
-python main.py
+make install
+make db-seed     # dados de demonstração; opcional
+make dev         # API em :8000 e UI em :5173
 ```
-This script will read the inputs, build the mathematical model, solve for the best schedule, and export the generated results to the `out/` directory.
 
-## Data Files
+Para abrir tudo em um único endereço:
 
-The system relies on CSV files located in the `data/` directory to build the schedule. 
+```bash
+make app         # aplica migrations, builda a UI e serve em :8000
+```
 
-If you are just starting, **check the `example/` directory**. It contains properly formatted template files with dummy data that you can copy directly into your `data/` folder to use as a starting point.
+O banco real fica em `data/app.db` e nunca entra no git.
 
-Here is what each file represents:
+## O que a interface cobre
 
-* **`members.csv`**: Your roster of volunteers. Contains their `id`, `name`, the `roles` they are capable of playing (separated by semicolons, e.g., `Violão;Voz`), and their `max_shifts` allowed in this period.
-* **`service_templates.csv`**: Defines what each type of service requires. For example, a "Domingo" template might require a minimum of 1 and maximum of 2 "Voz" (Vocals), 1 "Violão", etc.
-* **`schedule.csv`**: The calendar of events. Maps a specific `date` (DD/MM/YYYY) to an `event_template` (e.g., "Domingo"). You can generate this using the skeleton script mentioned above.
-* **`unavailabilities.csv`**: Time-offs and blockouts. Maps a member's `name` to a specific `date` they cannot serve.
-* **`custom_demands.csv`**: Overrides for specific dates. Useful for special events where you might need to adjust the standard template quantities (e.g., requiring 0 keyboards or 3 guitars on a specific Sunday).
+- **Período**: intervalo por duração ou por data final, recorrência semanal, datas avulsas com nome livre, exceções de demanda e ajustes do solver. A tela é um rascunho com Salvar.
+- **Equipe**: membros, papéis, limite por pessoa, grade de indisponibilidade do período e datas fora dele.
+- **Escala**: resolver, revisar, editar célula, fixar, desfazer/refazer e arrastar para trocar ou mover.
+- **Publicar**: checklist do período, publicação e PDF/PNG/CSV.
+- **Publicações**: histórico, prévia somente leitura e despublicação.
+- **Modelos**: demanda base de cada tipo de culto.
+- **Ajustes**: identidade da igreja, CSV de ida e volta, backups e restauração.
+
+Desktop é o alvo de edição. No celular a escala é somente leitura.
+
+## Regras do solver
+
+- Um membro só assume papel que possui.
+- Ninguém é escalado em data indisponível.
+- No máximo uma vaga por dia.
+- Limite de N escalas por membro em qualquer janela de 30 dias, com N definido na Equipe.
+- Participação total, quando ligada.
+- Pinos são respeitados em qualquer re-resolução.
+- Evitar repetição entre períodos é uma preferência: repetir alguém em eventos próximos é permitido, mas entra no custo da função objetivo.
+- Publicar bloqueia vagas obrigatórias abertas, indisponibilidade, dupla escala no dia e limite excedido.
+
+## Fluxo
+
+Período, Equipe, Escala e Publicar, nessa ordem, numa trilha de círculos conectados na barra do topo. O círculo da etapa concluída fica preenchido. A base (Publicações, Modelos e Ajustes) fica na barra do topo; o seletor de período vive na aba Período. Cada etapa termina com um link para a próxima. O Período é rascunho e pede confirmação ao sair sem salvar; o resto persiste no clique.
+
+## Dados e saída
+
+- SQLite é a fonte da verdade. `data/` e `out/` ficam fora do git.
+- CSV é um formato secundário de intercâmbio, não a superfície de edição.
+- O PDF é o documento oficial; o PNG é a mesma composição rasterizada.
+- O CSV de uma publicação é exportado separado do documento visual.
+- Não há XLSX, integração com calendário, logo ou visão semanal.
+
+## Comandos
+
+| Comando | Efeito |
+| --- | --- |
+| `make install` | Ambiente Python e dependências da UI |
+| `make dev` | API com reload e Vite |
+| `make app` | Build e servidor único em `:8000` |
+| `make check` | Ruff, pytest, TypeScript, build e detector |
+| `make ui-check` | Playwright, fluxos e acessibilidade |
+| `make db-migrate` | Alembic até a última migration |
+| `make db-seed` | Dados fictícios determinísticos |
+| `make review` | Gera screenshots em `out/review/latest/` |
+
+## Estrutura
+
+```text
+src/          domínio, serviços, banco, solver, PDF/PNG e CSV
+api/          FastAPI
+web/          React, TypeScript, Vite e Tailwind
+migrations/   Alembic
+docs/         decisões
+```
+
+## Licença
+
+MIT. Veja `LICENSE`.
