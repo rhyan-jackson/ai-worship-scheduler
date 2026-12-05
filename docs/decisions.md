@@ -348,3 +348,19 @@ Contexto: o checklist ficava à esquerda e o botão Publicar numa coluna à dire
 Decisão: o checklist ocupa a largura toda e a ação fica num rodapé do painel, com resumo à esquerda e botão à direita. O texto de apoio fica sob o resumo, não sob o botão.
 
 Consequências: Corrigir, resumo e Publicar alinham na mesma coluna. No mobile, o rodapé empilha.
+
+## 2026-12-05 - Quadro de página único
+
+Contexto: Período usava `max-w-4xl` alinhado à esquerda, Escala, Equipe, Modelos e Ajustes ocupavam a largura toda, e só Publicar e Publicações tinham um quadro centralizado.
+
+Decisão: extrair `PageContainer` com `max-w-5xl`, centralizado, 16px de gutter no mobile e 24px a partir de `lg`. Todas as abas passam a usar o mesmo quadro, inclusive a Escala. O cabeçalho, as barras e o conteúdo alinham na mesma coluna. A tabela da Escala fica em 976px de conteúdo e ainda cabe sem rolagem a 1024px.
+
+Consequências: a navegação entre abas não muda de eixo nem de largura. Em telas largas sobra margem simétrica; em telas estreitas fica o mínimo de 16px.
+
+## 2026-12-05 - Conector do stepper concluído
+
+Contexto: as bolas concluídas ficavam verdes, mas o traço entre elas continuava cinza, quebrando o caminho visual.
+
+Decisão: o conector antes de uma etapa concluída usa `accent`. O traço para uma etapa pendente continua `line-strong`.
+
+Consequências: o caminho entre etapas concluídas fica contínuo e não sugere que a próxima etapa já foi feita.

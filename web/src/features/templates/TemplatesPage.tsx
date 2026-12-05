@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, Copy, Library, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { queryKeys, useBootstrap } from "../../app/queries";
+import { PageContainer } from "../../components/PageContainer";
 import { PageHeader } from "../../components/PageHeader";
 import {
   Button,
@@ -106,7 +107,7 @@ export function TemplatesPage() {
   if (isLoading) return <div className="p-6"><Spinner /></div>;
 
   return (
-    <div className="pb-10">
+    <PageContainer>
       <PageHeader
         title="Modelos"
         subtitle="A demanda base de cada tipo de culto. Exceções por data moram no Período."
@@ -118,7 +119,7 @@ export function TemplatesPage() {
         }
       />
 
-      <div className="grid gap-4 px-4 py-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:px-6">
+      <div className="grid gap-4 py-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <section className="panel h-fit overflow-hidden">
           <div className="border-b border-line px-4 py-2.5">
             <h2 className="text-[14.5px] font-semibold">Modelos</h2>
@@ -306,6 +307,6 @@ export function TemplatesPage() {
         confirmLabel="Excluir"
         onConfirm={() => deleteMutation.mutate()}
       />
-    </div>
+    </PageContainer>
   );
 }

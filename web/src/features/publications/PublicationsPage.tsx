@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePublications } from "../../app/queries";
+import { PageContainer } from "../../components/PageContainer";
 import { PageHeader } from "../../components/PageHeader";
 import {
   Badge,
@@ -47,14 +48,14 @@ export function PublicationsPage() {
   if (isLoading) return <div className="p-6"><Spinner /></div>;
 
   return (
-    <div className="mx-auto w-full max-w-5xl pb-12">
+    <PageContainer>
       <PageHeader
         title="Publicações"
         subtitle="Histórico de publicações e documentos gerados."
         meta={<span>{plural(publications?.length ?? 0, "publicação", "publicações")}</span>}
       />
 
-      <div className="px-4 py-5 lg:px-6">
+      <div className="py-5">
         {!publications || publications.length === 0 ? (
           <div className="panel">
             <EmptyState
@@ -142,7 +143,7 @@ export function PublicationsPage() {
         confirmLabel="Despublicar"
         onConfirm={() => unpublishTarget && unpublishMutation.mutate(unpublishTarget.period_id)}
       />
-    </div>
+    </PageContainer>
   );
 }
 

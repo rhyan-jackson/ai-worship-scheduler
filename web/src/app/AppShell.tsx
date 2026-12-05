@@ -176,7 +176,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div key={step.to} className="flex min-w-0 flex-1 items-center md:flex-none">
             <FlowStep step={step} index={index} state={flow[step.key]} active={isActive(step.to, step.end)} />
             {index < STEPS.length - 1 ? (
-              <span className="hidden h-px w-4 shrink-0 bg-line-strong md:block" aria-hidden />
+              <span
+                className={cn(
+                  "hidden h-px w-4 shrink-0 md:block",
+                  flow[STEPS[index + 1].key].ok ? "bg-accent" : "bg-line-strong",
+                )}
+                aria-hidden
+              />
             ) : null}
           </div>
         ))}

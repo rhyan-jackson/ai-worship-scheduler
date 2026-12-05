@@ -70,6 +70,9 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
   badge "mantida" em `warning`.
 - Etapa da trilha: círculo de 22px, conector de 16px, número em tabular nums. Concluída enche o
   círculo de accent com check escuro; pendente fica em borda hairline; erro usa `danger`.
+  O conector antes de uma etapa concluída usa accent; para uma etapa pendente, `line-strong`.
+- Quadro de página: todas as abas usam o mesmo contêiner centralizado, `max-w-5xl`, com 16px de
+  gutter no mobile e 24px a partir de `lg`.
 - Um único lugar para publicar e exportar: a etapa Publicar. A Escala só leva até ela.
 - Publicações é uma página da base, com PDF, PNG e CSV gerados sob demanda. "Ver escala
   publicada" abre a prévia somente leitura, sem trocar o período atual.
