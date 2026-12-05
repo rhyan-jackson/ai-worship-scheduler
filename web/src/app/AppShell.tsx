@@ -141,7 +141,7 @@ function FlowStep({
         </span>
         <span
           className={cn(
-            "hidden truncate text-[13.5px] md:block",
+            "truncate text-[13.5px]",
             state.error && !locked ? "text-danger" : "text-faint",
           )}
         >
@@ -178,6 +178,7 @@ function BaseLink({
     <button
       type="button"
       aria-label={label}
+      title={label}
       aria-current={active ? "page" : undefined}
       onClick={() => guardNavigation(() => navigate(to))}
       className={cn(
@@ -186,7 +187,7 @@ function BaseLink({
       )}
     >
       <Icon size={14} />
-      <span className="hidden lg:inline">{label}</span>
+      <span>{label}</span>
     </button>
   );
 }
@@ -205,7 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <TopBar />
       <nav
         aria-label="Etapas"
-        className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-sunken px-3 md:gap-0 md:px-4"
+        className="grid shrink-0 grid-cols-2 gap-1 border-b border-line bg-sunken px-3 py-2 md:flex md:h-12 md:items-center md:gap-0 md:px-4 md:py-0"
       >
         {STEPS.map((step, index) => (
           <div key={step.to} className="flex min-w-0 flex-1 items-center md:flex-none">
@@ -262,7 +263,7 @@ function TopBar() {
   }, [periodId, periods, setPeriodId]);
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
+    <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-2">
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-accent/30 bg-accent/10">
           <span className="display text-[16.5px] font-semibold text-accent">E</span>
@@ -279,27 +280,22 @@ function TopBar() {
         </div>
       </div>
 
-      <div className="ml-auto flex items-center gap-3">
-        {selected ? (
-          <>
-            <div className="hidden items-center gap-3 text-[13.5px] sm:flex">
-              <span className="num text-muted">
-                {filled}/{total} <span className="font-sans text-faint">vagas</span>
-              </span>
-              <span className="h-3 w-px bg-line" />
-              <span className={cn("num", conflicts > 0 ? "text-danger" : "text-muted")}>
-                {conflicts} <span className="font-sans text-faint">conflitos</span>
-              </span>
-            </div>
-            <span className="hidden h-3 w-px bg-line sm:block" />
-          </>
-        ) : null}
-        <nav aria-label="Base" className="flex items-center gap-0.5">
-          {BASE.map((item) => (
-            <BaseLink key={item.to} {...item} />
-          ))}
-        </nav>
-      </div>
+      {selected ? (
+        <div className="ml-auto flex items-center gap-3 text-[13.5px]">
+          <span className="num text-muted">
+            {filled}/{total} <span className="font-sans text-faint">vagas</span>
+          </span>
+          <span className="h-3 w-px bg-line" />
+          <span className={cn("num", conflicts > 0 ? "text-danger" : "text-muted")}>
+            {conflicts} <span className="font-sans text-faint">conflitos</span>
+          </span>
+        </div>
+      ) : null}
+      <nav aria-label="Base" className="flex w-full items-center justify-end gap-0.5 lg:ml-auto lg:w-auto">
+        {BASE.map((item) => (
+          <BaseLink key={item.to} {...item} />
+        ))}
+      </nav>
     </header>
   );
 }

@@ -21,7 +21,7 @@ import {
   useToast,
 } from "../../components/ui";
 import { api } from "../../lib/api";
-import { cn, contrastText, formatDate, isoDate, rangeDays, useMediaQuery } from "../../lib/utils";
+import { cn, contrastText, formatDate, isoDate, rangeDays } from "../../lib/utils";
 import type { Member } from "../../types";
 
 const WEEKDAY_LABEL = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
@@ -51,7 +51,6 @@ export function TeamPage() {
   const roles = bootstrap?.roles ?? [];
   const period = schedule?.period ?? null;
   const today = isoDate(new Date());
-  const desktop = useMediaQuery("(min-width: 1024px)");
   const navigate = useNavigate();
 
   const unavailabilityRows = useMemo(
@@ -163,10 +162,10 @@ export function TeamPage() {
         }
         actions={
           <>
-            <Button variant="secondary" onClick={() => setRolesOpen(true)} disabled={!desktop}>
+            <Button variant="secondary" onClick={() => setRolesOpen(true)}>
               <Shield size={14} /> Papéis
             </Button>
-            <Button variant="primary" onClick={() => setMemberDialog("new")} disabled={!desktop}>
+            <Button variant="primary" onClick={() => setMemberDialog("new")}>
               <UserPlus size={14} /> Adicionar membro
             </Button>
             <Button variant="secondary" onClick={() => navigate("/escala")}>
@@ -188,13 +187,14 @@ export function TeamPage() {
               title="Nenhum membro cadastrado"
               description="Adicione as pessoas que podem ser escaladas. Cada uma recebe uma cor estável no PDF."
               action={
-                <Button variant="primary" onClick={() => setMemberDialog("new")} disabled={!desktop}>
+                <Button variant="primary" onClick={() => setMemberDialog("new")}>
                   Adicionar membro
                 </Button>
               }
             />
           ) : (
-            <div className="overflow-x-auto scroll-thin">
+            <>
+              <div className="hidden overflow-x-auto scroll-thin md:block">
               <table className="w-full min-w-[720px] text-left text-[14.5px]">
                 <thead className="bg-sunken text-[13.5px] text-faint">
                   <tr>
@@ -241,7 +241,7 @@ export function TeamPage() {
                             size="icon"
                             variant="ghost"
                             aria-label={`Editar ${member.name}`}
-                            disabled={!desktop}
+                           
                             onClick={() => setMemberDialog(member)}
                           >
                             <Pencil size={14} />
@@ -250,7 +250,7 @@ export function TeamPage() {
                             size="icon"
                             variant="ghost"
                             aria-label={`Excluir ${member.name}`}
-                            disabled={!desktop}
+                           
                             onClick={() => setDeleteTarget(member)}
                           >
                             <Trash2 size={14} />
@@ -262,6 +262,55 @@ export function TeamPage() {
                 </tbody>
               </table>
             </div>
+            <div className="divide-y divide-line md:hidden">
+              {members.map((member) => (
+                <div key={member.id} className="flex items-start gap-3 px-4 py-3">
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold"
+                    style={{ background: member.color, color: contrastText(member.color) }}
+                  >
+                    {member.name.slice(0, 1)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{member.name}</p>
+                        {!member.active ? <p className="text-[13.5px] text-faint">inativo</p> : null}
+                      </div>
+                      <div className="flex shrink-0 gap-1">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Editar ${member.name}`}
+                          onClick={() => setMemberDialog(member)}
+                        >
+                          <Pencil size={14} />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Excluir ${member.name}`}
+                          onClick={() => setDeleteTarget(member)}
+                        >
+                          <Trash2 size={14} />
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {member.roles.length > 0 ? (
+                        member.roles.map((role) => <Badge key={role.id}>{role.name}</Badge>)
+                      ) : (
+                        <span className="text-[13.5px] text-faint">sem papel</span>
+                      )}
+                    </div>
+                    <p className="num mt-1 text-[13.5px] text-faint">
+                      {member.window_load ?? member.load}/{member.max_shifts} em 30 dias
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            </>
           )}
         </section>
 
@@ -302,7 +351,7 @@ export function TeamPage() {
           </div>
 
           <div className="flex flex-wrap items-end gap-2 border-b border-line bg-sunken/40 px-4 py-3">
-            <Field label="Membro" className="w-[180px]">
+            <Field label="Membro" className="w-full sm:w-[180px]">
               <Select
                 value={formMember}
                 onChange={(event) => setFormMember(Number(event.target.value))}
@@ -314,10 +363,10 @@ export function TeamPage() {
                 ))}
               </Select>
             </Field>
-            <Field label="Data" className="w-[190px]">
+            <Field label="Data" className="w-full sm:w-[190px]">
               <DatePicker value={formDate} onChange={setFormDate} min={today} />
             </Field>
-            <Field label="Motivo (opcional)" className="w-[220px]">
+            <Field label="Motivo (opcional)" className="w-full sm:w-[220px]">
               <Input
                 value={formReason}
                 onChange={(event) => setFormReason(event.target.value)}
@@ -350,7 +399,7 @@ export function TeamPage() {
                         type="button"
                         aria-label={`Remover indisponibilidade de ${member?.name ?? row.member_id} em ${formatDate(row.date)}`}
                         className="text-faint hover:text-danger"
-                        disabled={!desktop}
+                       
                         onClick={() =>
                           toggleMutation.mutate({
                             memberId: row.member_id,
@@ -440,7 +489,7 @@ export function TeamPage() {
                               type="button"
                               aria-label={`${member.name} em ${formatDate(day)}`}
                               aria-pressed={marked}
-                              disabled={disabled || !desktop}
+                              disabled={disabled}
                               onClick={() =>
                                 toggleMutation.mutate({
                                   memberId: member.id,

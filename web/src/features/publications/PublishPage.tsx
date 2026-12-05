@@ -15,7 +15,7 @@ import { PageContainer } from "../../components/PageContainer";
 import { PageHeader } from "../../components/PageHeader";
 import { Badge, Button, Spinner, useToast } from "../../components/ui";
 import { api } from "../../lib/api";
-import { formatDate, plural, useMediaQuery } from "../../lib/utils";
+import { formatDate, plural } from "../../lib/utils";
 
 export function PublishPage() {
   const { data: publications, isLoading } = usePublications();
@@ -24,7 +24,6 @@ export function PublishPage() {
   const { data: schedule } = useSchedule(periodId);
   const queryClient = useQueryClient();
   const toast = useToast();
-  const desktop = useMediaQuery("(min-width: 1024px)");
 
   const publishMutation = useMutation({
     mutationFn: () => api.publish(periodId as number),
@@ -131,8 +130,6 @@ export function PublishPage() {
                   Ver publicações <ArrowRight size={13} />
                 </Link>
               </>
-            ) : !desktop ? (
-              <p className="text-[13.5px] text-faint">Publique no desktop para liberar o documento.</p>
             ) : (
               <>
                 <div className="min-w-0">

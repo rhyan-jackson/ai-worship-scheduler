@@ -25,7 +25,7 @@ O produto combina um solver de restrições com a cadeia de publicações da pr�
 ## Operating Context
 
 - Uso local, uma pessoa, sem conta e sem rede.
-- Desktop para edição; telemóvel apenas para leitura.
+- Desktop e telemóvel com a mesma edição; no telemóvel, a Escala e a Equipe usam cartões e a grade de indisponibilidade rola na horizontal.
 - Calendário de cultos definido por recorrência semanal (por exemplo, quarta e domingo) com exceções por data.
 - Indisponibilidades são marcadas por membro e por data.
 - O documento oficial é PDF; o PNG serve para compartilhar em grupos.

@@ -32,7 +32,7 @@ O frontend construído fica em `web/dist/`. Para servir atrás de um proxy ou CD
 
 - Faça backup antes de limpar ou restaurar o banco; o app oferece a opção dentro de **Ajustes**.
 - `data/` e `out/` ficam fora do git. Não comprometa bancos reais nem dados pessoais.
-- Desktop é o alvo de edição; mobile é somente leitura.
+- Desktop e telemóvel têm a mesma edição. No telemóvel, a Escala e a Equipe usam cartões para manter tudo visível; a grade de indisponibilidade continua com rolagem horizontal.
 - A tela de apresentação é o ponto de entrada padrão.
 
 ## Comandos

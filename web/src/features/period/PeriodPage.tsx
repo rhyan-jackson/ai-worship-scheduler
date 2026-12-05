@@ -30,7 +30,7 @@ import {
   useToast,
 } from "../../components/ui";
 import { api } from "../../lib/api";
-import { cn, formatDate, isoDate, plural, rangeDays, useMediaQuery, weekdayName } from "../../lib/utils";
+import { cn, formatDate, isoDate, plural, rangeDays, weekdayName } from "../../lib/utils";
 import type { ScheduleEvent } from "../../types";
 
 const WEEKDAY_SHORT = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
@@ -100,7 +100,6 @@ export function PeriodPage() {
   const templates = bootstrap?.templates ?? [];
   const roles = bootstrap?.roles ?? [];
   const periods = bootstrap?.periods ?? [];
-  const desktop = useMediaQuery("(min-width: 1024px)");
 
   const [label, setLabel] = useState("");
   const [mode, setMode] = useState<PeriodMode>("range");
@@ -485,16 +484,11 @@ export function PeriodPage() {
     return (
       <PageContainer>
         <PageHeader title="Período" />
-        {!desktop ? (
-          <div className="border-b border-warning/20 bg-warning/5 py-1.5 text-[13.5px] text-warning">
-            Modo leitura no celular. Abra no desktop para criar um período.
-          </div>
-        ) : null}
         <div className="py-16 text-center">
           <CalendarPlus size={26} className="mx-auto text-faint" />
           <p className="mt-3 text-[15px] font-medium">Nenhum período selecionado</p>
           <p className="mt-1 text-[13.5px] text-muted">Crie um período para montar a escala.</p>
-          <Button variant="primary" className="mt-4" onClick={() => setCreateOpen(true)} disabled={!desktop}>
+          <Button variant="primary" className="mt-4" onClick={() => setCreateOpen(true)}>
             Criar período
           </Button>
         </div>
@@ -542,13 +536,13 @@ export function PeriodPage() {
         }
         actions={
           <>
-            <Button variant="ghost" onClick={() => setCreateOpen(true)} disabled={!desktop}>
+            <Button variant="ghost" onClick={() => setCreateOpen(true)}>
               <Plus size={14} /> Novo
             </Button>
             <Button
               variant="primary"
               onClick={requestSave}
-              disabled={!desktop || saveMutation.isPending || !dirty}
+              disabled={saveMutation.isPending || !dirty}
             >
               <Check size={14} /> {saveMutation.isPending ? "Salvando…" : "Salvar"}
             </Button>
@@ -566,14 +560,8 @@ export function PeriodPage() {
         </div>
       ) : null}
 
-      {!desktop ? (
-        <div className="border-b border-warning/20 bg-warning/5 py-1.5 text-[13.5px] text-warning">
-          Modo leitura no celular. Abra no desktop para editar o período.
-        </div>
-      ) : null}
-
       <div className="flex w-full flex-col gap-4 py-4">
-        <fieldset disabled={!desktop} className="contents">
+        <fieldset className="contents">
         <section className="panel">
           <div
             className={cn(
@@ -757,7 +745,6 @@ export function PeriodPage() {
             <Button
               variant="secondary"
               size="sm"
-              disabled={!desktop}
               onClick={() => setExtraOpen((current) => !current)}
             >
               <Plus size={13} /> Data avulsa
@@ -910,7 +897,7 @@ export function PeriodPage() {
         {!selected || (!selectedTarget && !selectedEvent) ? (
           <p className="text-[13.5px] text-muted">Data fora da prévia.</p>
         ) : (
-          <fieldset disabled={!desktop} className="contents">
+          <fieldset className="contents">
           <div className="flex flex-col gap-4">
             {selectedTarget ? (
               <>
