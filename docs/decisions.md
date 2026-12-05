@@ -269,3 +269,18 @@ Contexto: "Continuidade" não dizia o que o controle fazia.
 Decisão: o peso do solver passa a se chamar "Evitar repetição" (e "Evitar repetição padrão" em Ferramentas). O bloco do inspetor que lista a publicação anterior e as últimas escalas passa a se chamar "Escalas anteriores".
 
 Consequências: o rótulo descreve o efeito, não a abstração.
+
+## 2026-12-05 - Contrato visual rework: tokens, escala e espaçamento
+
+Contexto: a auditoria encontrou hex inline, texto abaixo do piso tipográfico, gaps fora da grade de 4px e controles com altura inconsistente.
+
+Decisão:
+- Token `--surface-alt` (#18191d) para zebra de linhas alternadas, substituindo hex inline.
+- Piso tipográfico absoluto de 12px; todo texto de 11px sobe para 12px.
+- Gaps padronizados na grade de 4px: `gap-2` (8px) e `gap-3` (12px) substituem `gap-1.5` e `gap-2.5`.
+- Botão sm sobe de 28px (h-7) para 32px (h-8), alinhado ao contrato de controles.
+- Dependências Geist removidas do package.json (não usadas).
+- "Ferramentas" renomeado para "Ajustes" na barra superior.
+- Subtítulos adicionados às páginas Publicar e Publicações.
+
+Consequências: hierarquia visual consistente, sem valores arbitrários fora dos tokens. O pacote de revisão em `out/review/latest/` mostra o resultado.
