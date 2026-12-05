@@ -226,16 +226,20 @@ function TopBar() {
       </div>
 
       <div className="ml-auto flex items-center gap-3">
-        <div className="hidden items-center gap-3 text-[12px] sm:flex">
-          <span className="num text-muted">
-            {filled}/{total} <span className="font-sans text-faint">vagas</span>
-          </span>
-          <span className="h-3 w-px bg-line" />
-          <span className={cn("num", conflicts > 0 ? "text-danger" : "text-muted")}>
-            {conflicts} <span className="font-sans text-faint">conflitos</span>
-          </span>
-        </div>
-        <span className="hidden h-3 w-px bg-line sm:block" />
+        {selected ? (
+          <>
+            <div className="hidden items-center gap-3 text-[12px] sm:flex">
+              <span className="num text-muted">
+                {filled}/{total} <span className="font-sans text-faint">vagas</span>
+              </span>
+              <span className="h-3 w-px bg-line" />
+              <span className={cn("num", conflicts > 0 ? "text-danger" : "text-muted")}>
+                {conflicts} <span className="font-sans text-faint">conflitos</span>
+              </span>
+            </div>
+            <span className="hidden h-3 w-px bg-line sm:block" />
+          </>
+        ) : null}
         <nav aria-label="Base" className="flex items-center gap-0.5">
           {BASE.map((item) => (
             <BaseLink key={item.to} {...item} />

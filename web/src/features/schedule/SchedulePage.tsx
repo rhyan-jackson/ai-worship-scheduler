@@ -7,6 +7,7 @@ import {
   History,
   Pin,
   PinOff,
+  Plus,
   Play,
   Redo2,
   Search,
@@ -282,6 +283,11 @@ export function SchedulePage() {
           icon={<Wand2 size={28} />}
           title="Nenhum período selecionado"
           description="Crie um período e gere as datas para começar a escalar."
+          action={
+            <Button variant="primary" onClick={() => navigate("/periodo")}>
+              <Plus size={14} /> Criar período
+            </Button>
+          }
         />
       </div>
     );
