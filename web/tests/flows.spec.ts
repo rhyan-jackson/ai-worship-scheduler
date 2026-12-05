@@ -97,6 +97,7 @@ test("a single date keeps its own model when the weekday is removed", async ({ p
 
 test("leaving the period with unsaved changes asks first", async ({ page }) => {
   await page.goto("/periodo");
+  await page.getByRole("button", { name: "Mostrar intervalo" }).click();
   const label = page.getByLabel("Rótulo");
   await expect(label).toBeVisible();
   const original = await label.inputValue();
@@ -113,6 +114,7 @@ test("leaving the period with unsaved changes asks first", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Equipe" })).toBeVisible();
 
   await page.goto("/periodo");
+  await page.getByRole("button", { name: "Mostrar intervalo" }).click();
   await expect(page.getByLabel("Rótulo")).toHaveValue(original);
 });
 
@@ -208,8 +210,10 @@ test("new period starts today and begins with empty recurrence", async ({ page }
   await dialog.getByRole("button", { name: "Criar período" }).click();
   await expect(page.getByText("Período criado")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("Nenhuma data ainda")).toBeVisible();
+  await page.getByRole("button", { name: "Mostrar intervalo" }).click();
   await expect(page.getByLabel("Modo de intervalo")).toHaveValue("duration");
   await page.reload();
+  await page.getByRole("button", { name: "Mostrar intervalo" }).click();
   await expect(page.getByLabel("Modo de intervalo")).toHaveValue("duration");
 
   await page.getByText("Zona de risco").click();
@@ -237,4 +241,13 @@ test("saving dates does not complete the schedule step", async ({ page }) => {
   await page.getByRole("button", { name: "Excluir período" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Excluir" }).click();
   await expect(page.getByText("Período excluído")).toBeVisible({ timeout: 10_000 });
+});
+
+test("interval starts collapsed and toggles", async ({ page }) => {
+  await page.goto("/periodo");
+  await expect(page.getByLabel("Rótulo")).toHaveCount(0);
+  await page.getByRole("button", { name: "Mostrar intervalo" }).click();
+  await expect(page.getByLabel("Rótulo")).toBeVisible();
+  await page.getByRole("button", { name: "Ocultar intervalo" }).click();
+  await expect(page.getByLabel("Rótulo")).toHaveCount(0);
 });
