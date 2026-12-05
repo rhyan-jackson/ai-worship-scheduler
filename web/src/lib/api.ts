@@ -74,6 +74,13 @@ export const api = {
       `/api/assignments/${assignmentId}`,
       { method: "PATCH", body: JSON.stringify(body) },
     ),
+  moveAssignment: (fromId: number, toId: number) =>
+    request<{
+      assignments: { id: number; member_id: number | null; pinned: boolean; source: string }[];
+    }>("/api/assignments/move", {
+      method: "POST",
+      body: JSON.stringify({ from_id: fromId, to_id: toId }),
+    }),
   publish: (id: number, notes?: string) =>
     request<{ period_id: number; published_at: string }>(`/api/periods/${id}/publish`, {
       method: "POST",

@@ -23,11 +23,17 @@ from src.services.periods import (
     update_event,
     update_period,
 )
-from src.services.scheduling import save_manual_assignment, schedule_overview, set_pinned
+from src.services.scheduling import (
+    move_manual_assignment,
+    save_manual_assignment,
+    schedule_overview,
+    set_pinned,
+)
 
 from ..deps import SessionDep
 from ..schemas import (
     AssignmentBody,
+    AssignmentMoveBody,
     CustomDemandBody,
     EventCreate,
     EventUpdate,
@@ -158,6 +164,22 @@ def post_unpublish(period_id: int, session: SessionDep) -> dict:
         pass
     unpublish(session, period_id)
     return {"period_id": period_id, "status": "draft"}
+
+
+@router.post("/assignments/move")
+def post_assignment_move(body: AssignmentMoveBody, session: SessionDep) -> dict:
+    moved = move_manual_assignment(session, body.from_id, body.to_id)
+    return {
+        "assignments": [
+            {
+                "id": item.id,
+                "member_id": item.member_id,
+                "pinned": item.pinned,
+                "source": item.source,
+            }
+            for item in moved
+        ]
+    }
 
 
 @router.patch("/assignments/{assignment_id}")

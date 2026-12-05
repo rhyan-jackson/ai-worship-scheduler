@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from itertools import combinations
+
 from sqlalchemy import select
 
 from src.db.models import Period
@@ -118,3 +120,30 @@ def test_schedule_can_be_read_after_restart_of_the_session(client, seeded):
     detail = client.get(f"/api/periods/{period_id}").json()
     assert len(detail["events"]) == 9
     assert detail["events"][0]["date"] == "2026-12-02"
+
+
+def test_move_assignment_swaps_same_role_members(client, seeded):
+    periods = client.get("/api/bootstrap").json()["periods"]
+    previous = next(item for item in periods if item["label"] == "Novembro 2026")
+    schedule = client.get(f"/api/periods/{previous['id']}/schedule").json()
+
+    pair = None
+    for event in schedule["events"]:
+        filled = [slot for slot in event["slots"] if slot["member_id"]]
+        for first, second in combinations(filled, 2):
+            if first["role_id"] == second["role_id"]:
+                pair = (first, second)
+                break
+        if pair:
+            break
+
+    assert pair, "o seed precisa de duas vagas preenchidas do mesmo papel"
+    first, second = pair
+    response = client.post(
+        "/api/assignments/move",
+        json={"from_id": first["id"], "to_id": second["id"]},
+    )
+    assert response.status_code == 200, response.text
+    moved = {item["id"]: item for item in response.json()["assignments"]}
+    assert moved[first["id"]]["member_id"] == second["member_id"]
+    assert moved[second["id"]]["member_id"] == first["member_id"]

@@ -17,7 +17,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSchedule } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
@@ -96,19 +96,19 @@ export function SchedulePage() {
   });
 
   const moveMutation = useMutation({
-    mutationFn: async ({ from, to }: { from: Slot; to: Slot }) => {
-      if (to.member_id && from.member_id) {
-        await api.patchAssignment(to.id, { member_id: from.member_id, pinned: false });
-        await api.patchAssignment(from.id, { member_id: to.member_id, pinned: false });
-      } else {
-        await api.patchAssignment(to.id, { member_id: from.member_id, pinned: false });
-        await api.patchAssignment(from.id, { member_id: null, pinned: false });
-      }
-    },
+    mutationFn: ({ from, to }: { from: Slot; to: Slot }) =>
+      api.moveAssignment(from.id, to.id),
     onSuccess: () => invalidate(),
     onError: (error: Error) =>
       toast.push({ title: "Não foi possível mover", description: error.message, tone: "error" }),
   });
+
+  const moveSlot = (fromId: number, toId: number) => {
+    const slots = events.flatMap((event) => event.slots);
+    const from = slots.find((slot) => slot.id === fromId);
+    const to = slots.find((slot) => slot.id === toId);
+    if (from && to && from.id !== to.id) moveMutation.mutate({ from, to });
+  };
 
   const openSettings = () => {
     if (!schedule) return;
@@ -660,6 +660,7 @@ export function SchedulePage() {
               events={filteredEvents}
               conflictIds={conflictIds}
               onSelect={(eventId, roleId, slotIndex) => setSelected({ eventId, roleId, slotIndex })}
+              onMove={moveSlot}
             />
           </>
         )}
@@ -735,11 +736,112 @@ function MobileSchedule({
   events,
   conflictIds,
   onSelect,
+  onMove,
 }: {
   events: ScheduleEvent[];
   conflictIds: Set<number | null>;
   onSelect: (eventId: number, roleId: number, slotIndex: number) => void;
+  onMove: (fromId: number, toId: number) => void;
 }) {
+  const [drag, setDrag] = useState<{ fromId: number; overId: number | null } | null>(null);
+  const dragRef = useRef<{ fromId: number; overId: number | null } | null>(null);
+  const timer = useRef<number | null>(null);
+  const start = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const scrollParent = useRef<HTMLElement | null>(null);
+  const suppressClick = useRef(false);
+
+  const updateDrag = (next: { fromId: number; overId: number | null } | null) => {
+    dragRef.current = next;
+    setDrag(next);
+  };
+
+  const clearTimer = () => {
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+  };
+
+  const restoreScroll = () => {
+    if (scrollParent.current) {
+      scrollParent.current.style.overflow = "";
+      scrollParent.current = null;
+    }
+  };
+
+  const endDrag = () => {
+    clearTimer();
+    restoreScroll();
+    start.current = null;
+    updateDrag(null);
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>, slot: Slot) => {
+    if (event.pointerType === "mouse" || !slot.member) return;
+    start.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    scrollParent.current = event.currentTarget.closest("main");
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // synthetic pointer events do not own a real pointer
+    }
+    timer.current = window.setTimeout(() => {
+      if (scrollParent.current) scrollParent.current.style.overflow = "hidden";
+      updateDrag({ fromId: slot.id, overId: null });
+      navigator.vibrate?.(10);
+    }, 280);
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!start.current) return;
+    if (!dragRef.current) {
+      const dx = Math.abs(event.clientX - start.current.x);
+      const dy = Math.abs(event.clientY - start.current.y);
+      if (dx > 8 || dy > 8) {
+        clearTimer();
+        start.current = null;
+        try {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        } catch {
+          // ignore
+        }
+      }
+      return;
+    }
+    event.preventDefault();
+    const target = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>("[data-slot-id]");
+    const overId = target ? Number(target.dataset.slotId) : null;
+    updateDrag({ ...dragRef.current, overId });
+  };
+
+  const handlePointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const current = dragRef.current;
+    if (!start.current) return;
+    clearTimer();
+    if (current) {
+      const target = document
+        .elementFromPoint(event.clientX, event.clientY)
+        ?.closest<HTMLElement>("[data-slot-id]");
+      const toId = target ? Number(target.dataset.slotId) : null;
+      if (toId && toId !== current.fromId) onMove(current.fromId, toId);
+      suppressClick.current = true;
+      window.setTimeout(() => {
+        suppressClick.current = false;
+      }, 0);
+    }
+    endDrag();
+  };
+
+  const handleClick = (eventId: number, roleId: number, slotIndex: number) => {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    onSelect(eventId, roleId, slotIndex);
+  };
+
   return (
     <div className="divide-y divide-line md:hidden">
       {events.map((event) => {
@@ -763,18 +865,30 @@ function MobileSchedule({
               {event.slots.map((slot) => {
                 const conflict = conflictIds.has(slot.id);
                 const filled = Boolean(slot.member);
+                const dragging = drag?.fromId === slot.id;
+                const target = drag?.overId === slot.id;
                 return (
                   <button
                     key={slot.id}
                     type="button"
                     data-mobile-slot
-                    onClick={() => onSelect(event.id, slot.role_id, slot.slot_index)}
+                    data-slot-id={slot.id}
+                    data-dragging={dragging || undefined}
+                    data-target={target || undefined}
+                    onPointerDown={(event) => handlePointerDown(event, slot)}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    onPointerCancel={endDrag}
+                    onContextMenu={(event) => event.preventDefault()}
+                    onClick={() => handleClick(event.id, slot.role_id, slot.slot_index)}
                     className={cn(
-                      "flex min-h-11 items-center justify-between gap-3 rounded-[6px] border px-3 py-1.5 text-left",
+                      "flex min-h-11 touch-pan-y select-none items-center justify-between gap-3 rounded-[6px] border px-3 py-1.5 text-left transition-shadow",
                       filled
                         ? "border-transparent"
                         : "border-dashed border-line-strong text-muted",
                       slot.mandatory && !filled && "border-warning/50",
+                      dragging && "opacity-40",
+                      target && "ring-2 ring-accent ring-inset",
                     )}
                     style={
                       filled && slot.member_color

@@ -607,6 +607,61 @@ def _save_activity(session: Session, period_id: int, outcome: SolveOutcome) -> N
     )
 
 
+def _validate_member_for_assignment(
+    session: Session,
+    assignment: Assignment,
+    member: Member,
+    *,
+    ignore_ids: set[int],
+) -> None:
+    if not member.active:
+        raise ValueError("Membro inválido ou inativo.")
+    if not any(role.id == assignment.role_id for role in member.roles):
+        raise ValueError(f"{member.name} não tem o papel {assignment.role.name}.")
+    day = assignment.event.date
+    unavailable = session.scalar(
+        select(Unavailability).where(
+            Unavailability.member_id == member.id, Unavailability.date == day
+        )
+    )
+    if unavailable:
+        raise ValueError(f"{member.name} está indisponível em {day:%d/%m/%Y}.")
+    ignore = list(ignore_ids)
+    same_day = session.scalars(
+        select(Assignment)
+        .join(Event, Assignment.event_id == Event.id)
+        .join(Period, Event.period_id == Period.id)
+        .where(
+            Assignment.member_id == member.id,
+            Assignment.id.notin_(ignore),
+            Event.date == day,
+            or_(Event.period_id == assignment.event.period_id, Period.status == "published"),
+        )
+    ).all()
+    if same_day:
+        raise ValueError(f"{member.name} já está escalado em {day:%d/%m/%Y}.")
+    other_days = list(
+        session.scalars(
+            select(Event.date)
+            .join(Assignment, Assignment.event_id == Event.id)
+            .join(Period, Event.period_id == Period.id)
+            .where(
+                Assignment.member_id == member.id,
+                Assignment.id.notin_(ignore),
+                or_(
+                    Event.period_id == assignment.event.period_id,
+                    Period.status == "published",
+                ),
+            )
+        )
+    )
+    if window_peak_at(other_days + [day], day) > member.max_shifts:
+        raise ValueError(
+            f"{member.name} já tem {member.max_shifts} escalas em 30 dias perto de "
+            f"{day:%d/%m/%Y}."
+        )
+
+
 def save_manual_assignment(
     session: Session, assignment_id: int, *, member_id: int | None, pinned: bool | None = None
 ) -> Assignment:
@@ -615,51 +670,9 @@ def save_manual_assignment(
         raise ValueError("Vaga não encontrada.")
     if member_id is not None:
         member = session.get(Member, member_id)
-        if not member or not member.active:
+        if not member:
             raise ValueError("Membro inválido ou inativo.")
-        if not any(role.id == assignment.role_id for role in member.roles):
-            raise ValueError(f"{member.name} não tem o papel {assignment.role.name}.")
-        day = assignment.event.date
-        unavailable = session.scalar(
-            select(Unavailability).where(
-                Unavailability.member_id == member.id, Unavailability.date == day
-            )
-        )
-        if unavailable:
-            raise ValueError(f"{member.name} está indisponível em {day:%d/%m/%Y}.")
-        same_day = session.scalars(
-            select(Assignment)
-            .join(Event, Assignment.event_id == Event.id)
-            .join(Period, Event.period_id == Period.id)
-            .where(
-                Assignment.member_id == member.id,
-                Assignment.id != assignment.id,
-                Event.date == day,
-                or_(Event.period_id == assignment.event.period_id, Period.status == "published"),
-            )
-        ).all()
-        if same_day:
-            raise ValueError(f"{member.name} já está escalado em {day:%d/%m/%Y}.")
-        other_days = list(
-            session.scalars(
-                select(Event.date)
-                .join(Assignment, Assignment.event_id == Event.id)
-                .join(Period, Event.period_id == Period.id)
-                .where(
-                    Assignment.member_id == member.id,
-                    Assignment.id != assignment.id,
-                    or_(
-                        Event.period_id == assignment.event.period_id,
-                        Period.status == "published",
-                    ),
-                )
-            )
-        )
-        if window_peak_at(other_days + [day], day) > member.max_shifts:
-            raise ValueError(
-                f"{member.name} já tem {member.max_shifts} escalas em 30 dias perto de "
-                f"{day:%d/%m/%Y}."
-            )
+        _validate_member_for_assignment(session, assignment, member, ignore_ids={assignment.id})
     assignment.member_id = member_id
     assignment.source = "manual"
     if pinned is not None:
@@ -675,6 +688,42 @@ def save_manual_assignment(
         detail={"id": assignment.id, "member_id": member_id, "pinned": assignment.pinned},
     )
     return assignment
+
+
+def move_manual_assignment(
+    session: Session, from_id: int, to_id: int
+) -> list[Assignment]:
+    source = session.get(Assignment, from_id)
+    target = session.get(Assignment, to_id)
+    if not source or not target:
+        raise ValueError("Vaga não encontrada.")
+    if source.id == target.id:
+        return [source]
+    if not source.member_id:
+        raise ValueError("A vaga de origem está vazia.")
+    source_member = session.get(Member, source.member_id)
+    target_member = session.get(Member, target.member_id) if target.member_id else None
+    if not source_member:
+        raise ValueError("Membro inválido ou inativo.")
+    ignore_ids = {source.id, target.id}
+    _validate_member_for_assignment(session, target, source_member, ignore_ids=ignore_ids)
+    if target_member:
+        _validate_member_for_assignment(session, source, target_member, ignore_ids=ignore_ids)
+    source.member_id = target_member.id if target_member else None
+    target.member_id = source_member.id
+    source.source = "manual"
+    target.source = "manual"
+    source.pinned = False
+    target.pinned = False
+    touch_publication(session, source.event.period)
+    audit(
+        session,
+        "assignment.move",
+        period_id=source.event.period_id,
+        entity="assignment",
+        detail={"from_id": source.id, "to_id": target.id},
+    )
+    return [source, target]
 
 
 def set_pinned(session: Session, assignment_id: int, pinned: bool) -> Assignment:

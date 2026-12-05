@@ -103,7 +103,9 @@ def _assert_no_published_overlap(
     if conflict:
         raise ValueError(
             f"O intervalo se sobrepõe ao período publicado “{conflict.label}” "
-            f"({conflict.start_date:%d/%m/%Y} a {conflict.end_date:%d/%m/%Y})."
+            f"({conflict.start_date:%d/%m/%Y} a {conflict.end_date:%d/%m/%Y}). "
+            f"Ajuste o início para {conflict.end_date + timedelta(days=1):%d/%m/%Y} ou depois, "
+            f"ou o fim para {conflict.start_date - timedelta(days=1):%d/%m/%Y} ou antes."
         )
 
 
