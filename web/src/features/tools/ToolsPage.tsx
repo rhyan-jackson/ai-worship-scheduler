@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, DatabaseBackup, Download, FileUp, HardDriveDownload, RotateCcw, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { queryKeys, useBootstrap } from "../../app/queries";
+import { usePeriod } from "../../app/period-context";
 import { PageContainer } from "../../components/PageContainer";
 import { PageHeader } from "../../components/PageHeader";
 import {
@@ -33,6 +34,11 @@ const TABLES = [
 
 export function ToolsPage() {
   const { data: bootstrap } = useBootstrap();
+  const { mode, closePeriod } = usePeriod();
+  useEffect(() => {
+    if (mode === "edit") closePeriod();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const queryClient = useQueryClient();
   const toast = useToast();
 

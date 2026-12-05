@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, Copy, Library, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { queryKeys, useBootstrap } from "../../app/queries";
+import { usePeriod } from "../../app/period-context";
 import { PageContainer } from "../../components/PageContainer";
 import { PageHeader } from "../../components/PageHeader";
 import {
@@ -20,6 +21,11 @@ import { cn } from "../../lib/utils";
 
 export function TemplatesPage() {
   const { data: bootstrap, isLoading } = useBootstrap();
+  const { mode, closePeriod } = usePeriod();
+  useEffect(() => {
+    if (mode === "edit") closePeriod();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const queryClient = useQueryClient();
   const toast = useToast();
   const templates = bootstrap?.templates ?? [];

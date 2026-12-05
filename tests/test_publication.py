@@ -33,6 +33,10 @@ def test_publish_requires_mandatory_slots(app_env):
 
 def test_publish_and_unpublish_keep_the_schedule(seeded):
     with session_scope() as session:
+        open_period = session.scalar(select(Period).where(Period.status != "published"))
+        if open_period:
+            session.delete(open_period)
+            session.flush()
         period = session.scalar(select(Period).where(Period.label == "Novembro 2026"))
         filled_before = sum(
             1 for row in session.scalars(select(Assignment)) if row.member_id is not None
@@ -308,3 +312,19 @@ def test_download_rebuilds_the_document_after_an_edit(client, seeded):
         publication = session.scalar(select(Publication).where(Publication.period_id == period_id))
         assert publication.rendered_at is not None
         assert publication.rendered_at >= publication.updated_at
+
+
+def test_unpublish_is_blocked_while_another_period_is_in_preparation(seeded):
+    with session_scope() as session:
+        period = session.scalar(select(Period).where(Period.label == "Novembro 2026"))
+        with pytest.raises(ValueError, match="preparação"):
+            unpublish(session, period.id)
+
+
+def test_republish_without_changes_keeps_updated_at(seeded):
+    with session_scope() as session:
+        period = session.scalar(select(Period).where(Period.label == "Novembro 2026"))
+        before = period.publication.updated_at
+        publish(session, period.id)
+        session.refresh(period.publication)
+        assert period.publication.updated_at == before

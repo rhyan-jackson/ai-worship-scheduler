@@ -6,7 +6,7 @@ const ROUTES = [
   "/equipe",
   "/modelos",
   "/publicar",
-  "/publicacoes",
+  "/historico",
   "/ferramentas",
 ];
 

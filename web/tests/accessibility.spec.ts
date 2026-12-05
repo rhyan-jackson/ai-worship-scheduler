@@ -7,7 +7,7 @@ const ROUTES = [
   ["/equipe", "Equipe"],
   ["/modelos", "Modelos"],
   ["/publicar", "Publicar"],
-  ["/publicacoes", "Publicações"],
+  ["/historico", "Histórico"],
   ["/ferramentas", "Ajustes"],
 ];
 

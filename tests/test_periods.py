@@ -22,6 +22,19 @@ def _template_id(session) -> int:
     return session.scalar(select(Template.id).order_by(Template.id))
 
 
+def _drop_open_period(session) -> None:
+    open_period = session.scalar(select(Period).where(Period.status != "published"))
+    if open_period:
+        session.delete(open_period)
+        session.flush()
+
+
+def _delete_open_period(client) -> None:
+    for period in client.get("/api/bootstrap").json()["periods"]:
+        if period["status"] != "published":
+            assert client.delete(f"/api/periods/{period['id']}").status_code == 204
+
+
 def test_apply_draft_materialises_the_recurrence(seeded):
     with session_scope() as session:
         period = session.scalar(select(Period).where(Period.label == "Dezembro 2026"))
@@ -144,6 +157,7 @@ def test_avulso_without_template_uses_custom_demands(seeded):
 
 def test_manual_swap_respects_the_30_day_window(seeded):
     with session_scope() as session:
+        _drop_open_period(session)
         template_id = _template_id(session)
         period = create_period(
             session,
@@ -201,6 +215,7 @@ def test_manual_swap_respects_the_30_day_window(seeded):
 
 
 def test_patch_period_with_recurrence_and_extras(client, seeded):
+    _delete_open_period(client)
     created = client.post(
         "/api/periods",
         json={"label": "Dezembro", "start_date": "2026-12-02", "end_date": "2026-12-30"},
@@ -244,6 +259,7 @@ def test_period_update_with_dates_is_not_a_500(client):
 
 def test_create_period_forces_the_fixed_window(seeded):
     with session_scope() as session:
+        _drop_open_period(session)
         period = create_period(
             session,
             label="Fevereiro",
@@ -261,6 +277,7 @@ def period_members(session):
 
 
 def test_partial_patch_keeps_existing_extras(client, seeded):
+    _delete_open_period(client)
     templates = client.get("/api/bootstrap").json()["templates"]
     created = client.post(
         "/api/periods",
@@ -414,3 +431,14 @@ def test_switching_to_a_smaller_template_blocks_filled_slots(seeded):
         session.flush()
         with pytest.raises(ValueError, match="Reduzir"):
             update_event(session, event.id, template_id=small.id)
+
+
+def test_only_one_period_can_be_in_preparation(seeded):
+    with session_scope() as session:
+        with pytest.raises(ValueError, match="preparação"):
+            create_period(
+                session,
+                label="Outro",
+                start_date=date(2027, 5, 1),
+                end_date=date(2027, 5, 31),
+            )

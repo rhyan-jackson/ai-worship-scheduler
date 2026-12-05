@@ -20,7 +20,7 @@ test("review packet screenshots", async ({ page }) => {
     ["/periodo", "03-periodo-1440.png"],
     ["/equipe", "04-equipe-1440.png"],
     ["/modelos", "05-modelos-1440.png"],
-    ["/publicacoes", "06-publicacoes-1440.png"],
+    ["/historico", "06-historico-1440.png"],
     ["/publicar", "07-publicar-1440.png"],
     ["/ferramentas", "08-ajustes-1440.png"],
   ]) {

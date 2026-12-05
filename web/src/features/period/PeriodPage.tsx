@@ -87,7 +87,7 @@ function isProtected(event: ScheduleEvent) {
 }
 
 export function PeriodPage() {
-  const { periodId, setPeriodId } = usePeriod();
+  const { periodId, openPeriod, closePeriod } = usePeriod();
   const { data: bootstrap, isLoading: loadingBootstrap } = useBootstrap();
   const { data: schedule } = useSchedule(periodId);
   const queryClient = useQueryClient();
@@ -117,7 +117,7 @@ export function PeriodPage() {
   const [newNoTemplate, setNewNoTemplate] = useState(false);
   const [newName, setNewName] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
-  const [pendingPeriodId, setPendingPeriodId] = useState<number | null>(null);
+  const [newPeriodOpen, setNewPeriodOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmPublished, setConfirmPublished] = useState(false);
   const [removeKeptOpen, setRemoveKeptOpen] = useState(false);
@@ -331,11 +331,11 @@ export function PeriodPage() {
 
   const deletePeriodMutation = useMutation({
     mutationFn: () => api.deletePeriod(periodId as number),
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.removeQueries({ queryKey: ["schedule", periodId] });
-      setPeriodId(null);
       initialized.current = null;
-      invalidate();
+      await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
+      closePeriod();
       setDeleteOpen(false);
       toast.push({ title: "Período excluído", tone: "success" });
     },
@@ -364,19 +364,30 @@ export function PeriodPage() {
       setCreateOpen(false);
       initialized.current = null;
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      setPendingPeriodId(result.id);
+      openPeriod(result.id, "prepare");
       toast.push({ title: "Período criado", tone: "success" });
     },
     onError: (error: Error) =>
       toast.push({ title: "Não foi possível criar", description: error.message, tone: "error" }),
   });
 
-  useEffect(() => {
-    if (pendingPeriodId === null) return;
-    if (!periods.some((item) => item.id === pendingPeriodId)) return;
-    setPeriodId(pendingPeriodId);
-    setPendingPeriodId(null);
-  }, [periods, pendingPeriodId, setPeriodId]);
+  const startNewPeriodMutation = useMutation({
+    mutationFn: async () => {
+      if (periodId && period?.status !== "published") {
+        await api.deletePeriod(periodId);
+        queryClient.removeQueries({ queryKey: ["schedule", periodId] });
+      }
+    },
+    onSuccess: async () => {
+      initialized.current = null;
+      await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
+      closePeriod();
+      setNewPeriodOpen(false);
+      setCreateOpen(true);
+    },
+    onError: (error: Error) =>
+      toast.push({ title: "Não foi possível começar", description: error.message, tone: "error" }),
+  });
 
   const selectedEvent = selected ? preview.existing.get(selected) ?? null : null;
   const selectedTarget = selected ? preview.desired.get(selected) ?? null : null;
@@ -484,7 +495,7 @@ export function PeriodPage() {
     );
   };
 
-  if (loadingBootstrap || pendingPeriodId !== null) {
+  if (loadingBootstrap) {
     return <div className="p-6 text-[13.5px] text-muted">Carregando…</div>;
   }
 
@@ -523,29 +534,17 @@ export function PeriodPage() {
         title="Período"
         meta={
           <>
-            <Select
-              aria-label="Período em edição"
-              className="h-8 w-[190px] text-[13.5px]"
-              value={periodId ?? ""}
-              onChange={(event) => {
-                const next = Number(event.target.value);
-                guardNavigation(() => setPeriodId(next));
-              }}
-            >
-              {periods.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </Select>
             <span>{plural(dates.length, "data", "datas")}</span>
             {dirty ? <Badge tone="warning">Não salvo</Badge> : null}
           </>
         }
         actions={
           <>
-            <Button variant="ghost" onClick={() => setCreateOpen(true)}>
-              <Plus size={14} /> Novo
+            <Button
+              variant="ghost"
+              onClick={() => (periodId ? setNewPeriodOpen(true) : setCreateOpen(true))}
+            >
+              <Plus size={14} /> Novo período
             </Button>
             <Button
               variant="primary"
@@ -576,7 +575,7 @@ export function PeriodPage() {
       {period.status === "published" ? (
         <div className="flex items-center gap-2 border-b border-warning/25 bg-warning/5 py-2 text-[13.5px] text-warning">
           <CircleAlert size={14} />
-          Publicado. Salvar atualiza o documento publicado.
+          A editar publicação. Salvar atualiza o documento oficial.
         </div>
       ) : null}
 
@@ -1096,6 +1095,20 @@ export function PeriodPage() {
         onOpenChange={setCreateOpen}
         pending={createMutation.isPending}
         onCreate={(body) => createMutation.mutate(body)}
+      />
+
+      <ConfirmDialog
+        open={newPeriodOpen}
+        onOpenChange={setNewPeriodOpen}
+        title="Começar um novo período"
+        description={
+          period?.status === "published"
+            ? `A edição de “${period.label}” será encerrada. A publicação mantém o que já foi salvo.`
+            : `“${period?.label ?? "O período atual"}” ainda não foi publicado e será excluído. Não dá para desfazer.`
+        }
+        confirmLabel={period?.status === "published" ? "Criar novo" : "Excluir e criar"}
+        tone={period?.status === "published" ? "primary" : "danger"}
+        onConfirm={() => startNewPeriodMutation.mutate()}
       />
 
       <ConfirmDialog

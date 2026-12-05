@@ -110,6 +110,7 @@ def patch_period(period_id: int, body: PeriodUpdate, session: SessionDep) -> dic
 @router.delete("/periods/{period_id}", status_code=204)
 def remove_period(period_id: int, session: SessionDep) -> None:
     delete_period(session, period_id)
+    session.commit()
 
 
 @router.post("/periods/{period_id}/events", status_code=201)

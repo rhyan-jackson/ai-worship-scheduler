@@ -141,6 +141,12 @@ def create_period(
     if not label:
         raise ValueError("O rótulo do período é obrigatório.")
     _validate_range(start_date, end_date)
+    open_period = session.scalar(select(Period).where(Period.status != "published"))
+    if open_period:
+        raise ValueError(
+            f"O período “{open_period.label}” ainda está em preparação. "
+            "Conclua ou exclua antes de criar outro."
+        )
     defaults_full = get_setting(session, "default_full_participation") == "true"
     defaults_weight = get_setting(session, "default_continuity_weight") or "medium"
     weight = continuity_weight or defaults_weight
@@ -742,7 +748,6 @@ def publish(session: Session, period_id: int, notes: str | None = None) -> Publi
         raise ValueError("Publicação bloqueada: " + " ".join(violations[:4]))
     if period.publication:
         publication = period.publication
-        publication.updated_at = now_utc()
         if notes is not None:
             publication.notes = notes
     else:
@@ -823,6 +828,14 @@ def unpublish(session: Session, period_id: int) -> None:
     publication = period.publication
     if not publication:
         return
+    open_period = session.scalar(
+        select(Period).where(Period.status != "published", Period.id != period.id)
+    )
+    if open_period:
+        raise ValueError(
+            f"O período “{open_period.label}” ainda está em preparação. "
+            "Conclua ou exclua antes de despublicar."
+        )
     session.delete(publication)
     period.status = "draft"
     period.published_at = None

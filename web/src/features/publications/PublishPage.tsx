@@ -1,37 +1,31 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  Check,
-  CircleAlert,
-  FileImage,
-  FileText,
-  Lock,
-  Table2,
-} from "lucide-react";
-import { Link } from "react-router-dom";
-import { useBootstrap, usePublications, useSchedule } from "../../app/queries";
+import { Lock } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { useBootstrap, useSchedule } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
 import { PageContainer } from "../../components/PageContainer";
 import { PageHeader } from "../../components/PageHeader";
 import { Button, Spinner, useToast } from "../../components/ui";
 import { api } from "../../lib/api";
-import { formatDate, formatDateTime, plural } from "../../lib/utils";
+import { cn, formatDate, plural } from "../../lib/utils";
 
 export function PublishPage() {
-  const { data: publications, isLoading } = usePublications();
   const { data: bootstrap } = useBootstrap();
-  const { periodId } = usePeriod();
-  const { data: schedule } = useSchedule(periodId);
+  const { periodId, mode } = usePeriod();
+  const { data: schedule, isLoading } = useSchedule(periodId);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const navigate = useNavigate();
+  const editing = mode === "edit";
 
   const publishMutation = useMutation({
     mutationFn: () => api.publish(periodId as number),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["publications"] });
-      queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      queryClient.invalidateQueries({ queryKey: ["schedule"] });
-      toast.push({ title: "Período publicado", tone: "success" });
+    onSuccess: async () => {
+      const id = periodId as number;
+      await queryClient.invalidateQueries({ queryKey: ["publications"] });
+      await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
+      await queryClient.invalidateQueries({ queryKey: ["schedule"] });
+      navigate(`/publicado/${id}${editing ? "?atualizada=1" : ""}`, { replace: true });
     },
     onError: (error: Error) =>
       toast.push({ title: "Publicação bloqueada", description: error.message, tone: "error" }),
@@ -48,13 +42,6 @@ export function PublishPage() {
   const conflicts = (schedule?.conflicts ?? []).filter(
     (conflict) => conflict.type !== "open_mandatory",
   ).length;
-  const published = period?.status === "published";
-  const publication = publications?.find((item) => item.period_id === periodId) ?? null;
-  const updatedAfterPublish = Boolean(
-    publication?.updated_at &&
-      publication.published_at &&
-      new Date(publication.updated_at) > new Date(publication.published_at),
-  );
   const publishedOverlap = (bootstrap?.periods ?? []).find(
     (item) =>
       item.status === "published" &&
@@ -84,19 +71,19 @@ export function PublishPage() {
           ? "sem escala"
           : openMandatory > 0
             ? plural(openMandatory, "vaga aberta", "vagas abertas")
-            : `${filled}/${total} vagas preenchidas`,
+            : `${filled} de ${total} vagas preenchidas`,
       to: "/escala",
     },
     {
       ok: conflicts === 0,
-      label: plural(conflicts, "conflito", "conflitos"),
+      label: conflicts === 0 ? "Nenhum conflito" : plural(conflicts, "conflito", "conflitos"),
       to: "/escala",
     },
     {
       ok: !publishedOverlap,
       label: publishedOverlap
         ? `Sobreposição com ${publishedOverlap.label} (${formatDate(publishedOverlap.start_date)} a ${formatDate(publishedOverlap.end_date)})`
-        : "Sem sobreposição publicada",
+        : "Não se sobrepõe a um período publicado",
       to: "/periodo",
     },
   ];
@@ -104,24 +91,32 @@ export function PublishPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Publicar"
-        subtitle="Conferir, publicar e baixar o documento oficial."
-        meta={<span>{period ? "Período atual" : "sem período"}</span>}
+        title={editing ? "Atualizar publicação" : "Publicar"}
+        subtitle={
+          editing
+            ? "Conferir e atualizar o documento oficial."
+            : "Conferir e publicar a escala."
+        }
+        meta={<span>{editing ? "Publicação em edição" : "Período em preparação"}</span>}
       />
 
       <div className="flex flex-col gap-4 py-5">
         <section className="panel">
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <h2 className="text-[15px] font-semibold">Antes de publicar</h2>
+            <h2 className="text-[15px] font-semibold">
+              {editing ? "Antes de atualizar" : "Antes de publicar"}
+            </h2>
           </div>
           <ul className="flex flex-col gap-2 p-5">
             {checks.map((check) => (
               <li key={check.label} className="flex items-center gap-3 text-[14.5px]">
-                {check.ok ? (
-                  <Check size={15} className="text-success" />
-                ) : (
-                  <CircleAlert size={15} className="text-warning" />
-                )}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "h-2.5 w-2.5 shrink-0 rounded-full",
+                    check.ok ? "bg-accent" : "bg-danger",
+                  )}
+                />
                 <span className={check.ok ? "text-muted" : "text-ink"}>{check.label}</span>
                 {!check.ok ? (
                   <Link to={check.to} className="ml-auto text-[13.5px] text-accent hover:underline">
@@ -133,91 +128,38 @@ export function PublishPage() {
           </ul>
 
           <div className="flex flex-col gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-            {published ? (
-              <>
-                <div className="min-w-0">
-                  <p className="text-[14.5px] font-medium text-success">Período publicado.</p>
-                  <p className="mt-0.5 text-[13.5px] text-faint">O documento fica disponível abaixo.</p>
-                </div>
-                <Link
-                  to="/publicacoes"
-                  className="inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised px-3 text-[14.5px] text-muted hover:text-ink"
-                >
-                  Ver publicações <ArrowRight size={13} />
-                </Link>
-              </>
-            ) : (
-              <>
-                <div className="min-w-0">
-                  <p className="text-[14.5px] font-medium">
-                    {ready
-                      ? "Tudo pronto para publicar."
-                      : "Resolva os itens pendentes para liberar a publicação."}
-                  </p>
-                  <p className="mt-0.5 text-[13.5px] text-faint">
-                    Publicar congela o período, entra no histórico e libera o documento.
-                  </p>
-                </div>
-                <Button
-                  variant="primary"
-                  className="shrink-0"
-                  disabled={!periodId || publishMutation.isPending || !ready}
-                  title={ready ? undefined : "Resolva os itens pendentes antes de publicar"}
-                  onClick={() => publishMutation.mutate()}
-                >
-                  <Lock size={14} /> {publishMutation.isPending ? "Publicando…" : "Publicar"}
-                </Button>
-              </>
-            )}
-          </div>
-        </section>
-
-        {published ? (
-          <section className="panel">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <h2 className="text-[15px] font-semibold">Documento</h2>
-              <span className="text-[13.5px] text-faint">Gerado a partir do banco</span>
-            </div>
-            <div className="flex flex-col gap-4 p-5">
-              <div className="grid gap-2 sm:grid-cols-3">
-                <a
-                  href={`/api/publications/${periodId}/pdf`}
-                  download
-                  className="flex h-10 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised text-[14.5px] text-muted hover:text-ink"
-                >
-                  <FileText size={15} /> Baixar PDF
-                </a>
-                <a
-                  href={`/api/publications/${periodId}/png`}
-                  download
-                  className="flex h-10 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised text-[14.5px] text-muted hover:text-ink"
-                >
-                  <FileImage size={15} /> Baixar PNG
-                </a>
-                <a
-                  href={`/api/csv/publication/${periodId}`}
-                  download
-                  className="flex h-10 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised text-[14.5px] text-muted hover:text-ink"
-                >
-                  <Table2 size={15} /> Baixar CSV
-                </a>
-              </div>
-              <p className="text-[13.5px] text-faint">
-                {publication
-                  ? `Publicado em ${formatDate(publication.published_at?.slice(0, 10))}.${
-                      updatedAfterPublish && publication.updated_at
-                        ? ` Escala atualizada em ${formatDateTime(publication.updated_at)}.`
-                        : ""
-                    }`
-                  : "Documento pronto para download."}
+            <div className="min-w-0">
+              <p className="text-[14.5px] font-medium">
+                {editing
+                  ? "As alterações substituem o documento oficial."
+                  : ready
+                    ? "Tudo pronto para publicar."
+                    : "Resolva os itens pendentes para liberar a publicação."}
+              </p>
+              <p className="mt-0.5 text-[13.5px] text-faint">
+                {editing
+                  ? "O período continua publicado, com a escala atual."
+                  : "Publicar fecha este período e o guarda no histórico."}
               </p>
             </div>
-          </section>
-        ) : (
-          <p className="px-1 text-[13.5px] text-faint">
-            Depois de publicar, o PDF, o PNG e o CSV aparecem aqui para download.
-          </p>
-        )}
+            <Button
+              variant="primary"
+              className="shrink-0"
+              disabled={!periodId || publishMutation.isPending || !ready}
+              title={ready ? undefined : "Resolva os itens pendentes antes de continuar"}
+              onClick={() => publishMutation.mutate()}
+            >
+              <Lock size={14} />{" "}
+              {publishMutation.isPending
+                ? editing
+                  ? "Atualizando…"
+                  : "Publicando…"
+                : editing
+                  ? "Atualizar publicação"
+                  : "Publicar"}
+            </Button>
+          </div>
+        </section>
       </div>
     </PageContainer>
   );
