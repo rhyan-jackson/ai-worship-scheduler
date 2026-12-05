@@ -121,7 +121,7 @@ export function TemplatesPage() {
       <div className="grid gap-4 px-4 py-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:px-6">
         <section className="panel h-fit overflow-hidden">
           <div className="border-b border-line px-4 py-2.5">
-            <h2 className="text-[13px] font-semibold">Modelos</h2>
+            <h2 className="text-[14.5px] font-semibold">Modelos</h2>
           </div>
           {templates.length === 0 ? (
             <EmptyState icon={<Library size={24} />} title="Nenhum modelo" description="Crie um modelo para cada tipo de culto." />
@@ -132,12 +132,12 @@ export function TemplatesPage() {
                   key={template.id}
                   onClick={() => setSelectedId(template.id)}
                   className={cn(
-                    "flex items-center justify-between rounded-[6px] px-2.5 py-2 text-left text-[13px]",
+                    "flex items-center justify-between rounded-[6px] px-2.5 py-2 text-left text-[14.5px]",
                     selected?.id === template.id ? "bg-raised text-ink" : "text-muted hover:bg-raised/60 hover:text-ink",
                   )}
                 >
                   <span>{template.name}</span>
-                  <span className="text-[12px] text-faint">{template.usage} usos</span>
+                  <span className="text-[13.5px] text-faint">{template.usage} usos</span>
                 </button>
               ))}
             </div>
@@ -151,8 +151,8 @@ export function TemplatesPage() {
                 <div className="flex items-start gap-2">
                   <AlertTriangle size={16} className="mt-0.5 shrink-0 text-warning" />
                   <div>
-                    <p className="text-[13px] font-medium text-warning">Capacidade da equipe</p>
-                    <ul className="mt-1 space-y-1 text-xs text-muted">
+                    <p className="text-[14.5px] font-medium text-warning">Capacidade da equipe</p>
+                    <ul className="mt-1 space-y-1 text-[13.5px] text-muted">
                       {warningsForSelected.map((warning) => (
                         <li key={warning.role}>
                           {warning.role}: o modelo pede {warning.required}, mas só há {warning.available} pessoa(s) ativa(s) com o papel.
@@ -166,7 +166,7 @@ export function TemplatesPage() {
 
             <section className="panel">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-                <h2 className="text-[13px] font-semibold">Editor</h2>
+                <h2 className="text-[14.5px] font-semibold">Editor</h2>
                 <div className="flex gap-2">
                   <Button size="sm" variant="ghost" onClick={() => duplicateMutation.mutate()}>
                     <Copy size={14} /> Duplicar
@@ -182,14 +182,14 @@ export function TemplatesPage() {
                 </Field>
 
                 <div className="overflow-hidden rounded-[6px] border border-line">
-                  <div className="grid grid-cols-[1fr_90px_90px_40px] items-center bg-sunken px-3 py-2 text-[12px] text-faint">
+                  <div className="grid grid-cols-[1fr_90px_90px_40px] items-center bg-sunken px-3 py-2 text-[13.5px] text-faint">
                     <span>Papel</span>
                     <span>Mínimo</span>
                     <span>Máximo</span>
                     <span />
                   </div>
                   {rules.length === 0 ? (
-                    <div className="px-3 py-6 text-center text-xs text-muted">
+                    <div className="px-3 py-6 text-center text-[13.5px] text-muted">
                       Nenhum papel. Adicione a primeira linha de demanda.
                     </div>
                   ) : (
@@ -264,7 +264,7 @@ export function TemplatesPage() {
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[12px] text-faint">
+                  <span className="text-[13.5px] text-faint">
                     {selected.usage > 0 ? `Usado em ${selected.usage} data(s)` : "Não usado em nenhuma data"}
                   </span>
                   <Button variant="primary" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>

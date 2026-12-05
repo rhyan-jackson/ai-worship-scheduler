@@ -96,12 +96,12 @@ export function PublishPage() {
       <div className="flex flex-col gap-4 px-4 py-5 lg:px-6">
         <section className="panel">
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <h2 className="text-[14px] font-semibold">Antes de publicar</h2>
+            <h2 className="text-[15px] font-semibold">Antes de publicar</h2>
           </div>
           <div className="grid gap-5 p-5 md:grid-cols-[minmax(0,1fr)_220px] md:items-start">
             <ul className="flex flex-col gap-2">
               {checks.map((check) => (
-                <li key={check.label} className="flex items-center gap-3 text-[13px]">
+                <li key={check.label} className="flex items-center gap-3 text-[14.5px]">
                   {check.ok ? (
                     <Check size={15} className="text-success" />
                   ) : (
@@ -109,7 +109,7 @@ export function PublishPage() {
                   )}
                   <span className={check.ok ? "text-muted" : "text-ink"}>{check.label}</span>
                   {!check.ok ? (
-                    <Link to={check.to} className="ml-auto text-[12px] text-accent hover:underline">
+                    <Link to={check.to} className="ml-auto text-[13.5px] text-accent hover:underline">
                       Corrigir
                     </Link>
                   ) : null}
@@ -120,18 +120,18 @@ export function PublishPage() {
             <div className="flex flex-col gap-2">
               {published ? (
                 <>
-                  <p className="text-[12px] text-muted">
+                  <p className="text-[13.5px] text-muted">
                     O período está publicado. O documento fica disponível ao lado.
                   </p>
                   <Link
                     to="/publicacoes"
-                    className="inline-flex h-8 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised px-3 text-[13px] text-muted hover:text-ink"
+                    className="inline-flex h-8 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised px-3 text-[14.5px] text-muted hover:text-ink"
                   >
                     Ver publicações <ArrowRight size={13} />
                   </Link>
                 </>
               ) : !desktop ? (
-                <p className="text-[12px] text-faint">Publique no desktop para liberar o documento.</p>
+                <p className="text-[13.5px] text-faint">Publique no desktop para liberar o documento.</p>
               ) : (
                 <>
                   <Button
@@ -142,7 +142,7 @@ export function PublishPage() {
                   >
                     <Lock size={14} /> {publishMutation.isPending ? "Publicando…" : "Publicar"}
                   </Button>
-                  <p className="text-[12px] text-faint">
+                  <p className="text-[13.5px] text-faint">
                     Publicar congela o período, entra no histórico e libera o documento.
                   </p>
                 </>
@@ -154,12 +154,12 @@ export function PublishPage() {
         {published ? (
           <section className="panel">
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <h2 className="text-[14px] font-semibold">Documento</h2>
-              <span className="text-[12px] text-faint">Gerado a partir do banco</span>
+              <h2 className="text-[15px] font-semibold">Documento</h2>
+              <span className="text-[13.5px] text-faint">Gerado a partir do banco</span>
             </div>
             <div className="flex flex-col gap-4 p-5">
               {stale ? (
-                <p className="text-[12px] text-warning">
+                <p className="text-[13.5px] text-warning">
                   A escala mudou depois da última geração. Baixe de novo para levar a versão atual.
                 </p>
               ) : null}
@@ -167,26 +167,26 @@ export function PublishPage() {
                 <a
                   href={`/api/publications/${periodId}/pdf`}
                   download
-                  className="flex h-10 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised text-[13px] text-muted hover:text-ink"
+                  className="flex h-10 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised text-[14.5px] text-muted hover:text-ink"
                 >
                   <FileText size={15} /> Baixar PDF
                 </a>
                 <a
                   href={`/api/publications/${periodId}/png`}
                   download
-                  className="flex h-10 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised text-[13px] text-muted hover:text-ink"
+                  className="flex h-10 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised text-[14.5px] text-muted hover:text-ink"
                 >
                   <FileImage size={15} /> Baixar PNG
                 </a>
                 <a
                   href={`/api/csv/publication/${periodId}`}
                   download
-                  className="flex h-10 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised text-[13px] text-muted hover:text-ink"
+                  className="flex h-10 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised text-[14.5px] text-muted hover:text-ink"
                 >
                   <Table2 size={15} /> Baixar CSV
                 </a>
               </div>
-              <p className="text-[12px] text-faint">
+              <p className="text-[13.5px] text-faint">
                 {publication
                   ? `Publicado em ${formatDate(publication.published_at?.slice(0, 10))}.`
                   : "Documento pronto para download."}
@@ -194,7 +194,7 @@ export function PublishPage() {
             </div>
           </section>
         ) : (
-          <p className="px-1 text-[12px] text-faint">
+          <p className="px-1 text-[13.5px] text-faint">
             Depois de publicar, o PDF, o PNG e o CSV aparecem aqui para download.
           </p>
         )}

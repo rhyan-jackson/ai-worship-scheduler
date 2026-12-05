@@ -178,8 +178,8 @@ export function TeamPage() {
       <div className="px-4 py-4 lg:px-6">
         <section className="panel mb-4 overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-            <h2 className="text-[13px] font-semibold">Membros</h2>
-            <span className="text-[12px] text-faint">Carga em qualquer janela de 30 dias</span>
+            <h2 className="text-[14.5px] font-semibold">Membros</h2>
+            <span className="text-[13.5px] text-faint">Carga em qualquer janela de 30 dias</span>
           </div>
           {members.length === 0 ? (
             <EmptyState
@@ -194,8 +194,8 @@ export function TeamPage() {
             />
           ) : (
             <div className="overflow-x-auto scroll-thin">
-              <table className="w-full min-w-[720px] text-left text-[13px]">
-                <thead className="bg-sunken text-[12px] text-faint">
+              <table className="w-full min-w-[720px] text-left text-[14.5px]">
+                <thead className="bg-sunken text-[13.5px] text-faint">
                   <tr>
                     <th className="px-4 py-2 font-medium">Membro</th>
                     <th className="px-3 py-2 font-medium">Papéis</th>
@@ -209,7 +209,7 @@ export function TeamPage() {
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
                           <span
-                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold"
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[13.5px] font-semibold"
                             style={{ background: member.color, color: contrastText(member.color) }}
                           >
                             {member.name.slice(0, 1)}
@@ -217,7 +217,7 @@ export function TeamPage() {
                           <div className="min-w-0">
                             <p className="truncate font-medium">{member.name}</p>
                             {!member.active ? (
-                              <p className="text-[12px] text-faint">inativo</p>
+                              <p className="text-[13.5px] text-faint">inativo</p>
                             ) : null}
                           </div>
                         </div>
@@ -267,8 +267,8 @@ export function TeamPage() {
         <section className="panel overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
             <div>
-              <h2 className="text-[13px] font-semibold">Indisponibilidade</h2>
-              <p className="mt-0.5 text-[12px] text-faint">
+              <h2 className="text-[14.5px] font-semibold">Indisponibilidade</h2>
+              <p className="mt-0.5 text-[13.5px] text-faint">
                 Marque quem não pode em cada dia do período, ou adicione uma data fora dele.
               </p>
             </div>
@@ -279,7 +279,7 @@ export function TeamPage() {
                   aria-pressed={showOutside}
                   onClick={() => setShowOutside((current) => !current)}
                   className={cn(
-                    "inline-flex h-8 items-center gap-2 rounded-[4px] border px-2 text-[12px]",
+                    "inline-flex h-8 items-center gap-2 rounded-[4px] border px-2 text-[13.5px]",
                     showOutside
                       ? "border-info/40 bg-info/10 text-info"
                       : "border-line text-muted hover:text-ink",
@@ -288,7 +288,7 @@ export function TeamPage() {
                   Fora do período ({outsideRows.length})
                 </button>
               ) : null}
-              <label className="flex items-center gap-2 text-[12px] text-muted">
+              <label className="flex items-center gap-2 text-[13.5px] text-muted">
                 <input
                   type="checkbox"
                   checked={showPast}
@@ -334,14 +334,14 @@ export function TeamPage() {
 
           {showOutside && outsideRows.length > 0 ? (
             <div className="border-b border-info/20 bg-info/5 px-4 py-3">
-              <p className="text-[12px] font-medium text-info">Fora do período</p>
+              <p className="text-[13.5px] font-medium text-info">Fora do período</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {outsideRows.map((row) => {
                   const member = members.find((item) => item.id === row.member_id);
                   return (
                     <span
                       key={row.id}
-                      className="inline-flex items-center gap-2 rounded-[4px] border border-info/30 bg-surface px-2 py-1 text-[12px]"
+                      className="inline-flex items-center gap-2 rounded-[4px] border border-info/30 bg-surface px-2 py-1 text-[13.5px]"
                     >
                       <span className="num">{formatDate(row.date)}</span>
                       <span className="text-muted">{member?.name ?? `#${row.member_id}`}</span>
@@ -380,7 +380,7 @@ export function TeamPage() {
             />
           ) : (
             <div className="max-h-[56vh] overflow-auto scroll-thin">
-              <table className="w-full min-w-[1012px] table-fixed border-separate border-spacing-0 text-[12px]">
+              <table className="w-full min-w-[1012px] table-fixed border-separate border-spacing-0 text-[13.5px]">
                 <colgroup>
                   <col style={{ width: 180 }} />
                   {days.map((day) => (
@@ -402,8 +402,8 @@ export function TeamPage() {
                         )}
                         title={formatDate(day)}
                       >
-                        <span className="block text-[12px]">{WEEKDAY_LABEL[weekdayIndex(day)]}</span>
-                        <span className="num block text-[12px]">{day.slice(8, 10)}</span>
+                        <span className="block text-[13.5px]">{WEEKDAY_LABEL[weekdayIndex(day)]}</span>
+                        <span className="num block text-[13.5px]">{day.slice(8, 10)}</span>
                       </th>
                     ))}
                   </tr>
@@ -420,7 +420,7 @@ export function TeamPage() {
                             className="h-2 w-2 shrink-0 rounded-full"
                             style={{ background: member.color }}
                           />
-                          <span className="truncate text-[12px]">{member.name}</span>
+                          <span className="truncate text-[13.5px]">{member.name}</span>
                         </span>
                       </th>
                       {days.map((day) => {
@@ -576,7 +576,7 @@ function MemberDialog({
                     )
                   }
                   className={cn(
-                    "flex h-8 items-center gap-2 rounded-[6px] border px-2.5 text-left text-xs",
+                    "flex h-8 items-center gap-2 rounded-[6px] border px-2.5 text-left text-[13.5px]",
                     checked ? "border-accent/50 bg-accent/10 text-ink" : "border-line bg-sunken text-muted",
                   )}
                 >
@@ -676,7 +676,7 @@ function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
               </>
             ) : (
               <>
-                <span className="flex-1 text-[13px]">{role.name}</span>
+                <span className="flex-1 text-[14.5px]">{role.name}</span>
                 <Button
                   size="icon"
                   variant="ghost"

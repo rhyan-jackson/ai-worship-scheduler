@@ -70,18 +70,18 @@ export function PublicationsPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-[15px] font-semibold">{publication.label}</h2>
+                      <h2 className="text-[16.5px] font-semibold">{publication.label}</h2>
                       <Badge tone="success">Publicado</Badge>
-                      <span className="num text-[12px] text-faint">
+                      <span className="num text-[13.5px] text-faint">
                         {formatDate(publication.start_date)} a {formatDate(publication.end_date)}
                       </span>
                     </div>
-                    <p className="mt-1 text-[12px] text-muted">
+                    <p className="mt-1 text-[13.5px] text-muted">
                       Publicado em {formatDateTime(publication.published_at)}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="num rounded-[4px] border border-line bg-sunken px-2 py-1 text-[12px] text-muted">
+                    <span className="num rounded-[4px] border border-line bg-sunken px-2 py-1 text-[13.5px] text-muted">
                       {publication.filled}/{publication.total} vagas
                     </span>
                     <Button size="sm" variant="secondary" onClick={() => setDetail(publication)}>
@@ -94,21 +94,21 @@ export function PublicationsPage() {
                   <a
                     href={`/api/publications/${publication.period_id}/pdf`}
                     download
-                    className="inline-flex h-8 items-center gap-2 rounded-[6px] border border-line bg-raised px-2.5 text-[12px] text-muted hover:text-ink"
+                    className="inline-flex h-8 items-center gap-2 rounded-[6px] border border-line bg-raised px-2.5 text-[13.5px] text-muted hover:text-ink"
                   >
                     <FileText size={13} /> PDF
                   </a>
                   <a
                     href={`/api/publications/${publication.period_id}/png`}
                     download
-                    className="inline-flex h-8 items-center gap-2 rounded-[6px] border border-line bg-raised px-2.5 text-[12px] text-muted hover:text-ink"
+                    className="inline-flex h-8 items-center gap-2 rounded-[6px] border border-line bg-raised px-2.5 text-[13.5px] text-muted hover:text-ink"
                   >
                     <FileImage size={13} /> PNG
                   </a>
                   <a
                     href={`/api/csv/publication/${publication.period_id}`}
                     download
-                    className="inline-flex h-8 items-center gap-2 rounded-[6px] border border-line bg-raised px-2.5 text-[12px] text-muted hover:text-ink"
+                    className="inline-flex h-8 items-center gap-2 rounded-[6px] border border-line bg-raised px-2.5 text-[13.5px] text-muted hover:text-ink"
                   >
                     <Table2 size={13} /> CSV
                   </a>
@@ -175,8 +175,8 @@ function PublicationDetail({
             <Stat label="Atualizado" value={formatDateTime(publication?.updated_at)} />
           </div>
           <div className="overflow-auto rounded-[6px] border border-line scroll-thin">
-            <table className="w-full min-w-[640px] text-left text-[12px]">
-              <thead className="bg-sunken text-[12px] text-faint">
+            <table className="w-full min-w-[640px] text-left text-[13.5px]">
+              <thead className="bg-sunken text-[13.5px] text-faint">
                 <tr>
                   <th className="px-2 py-1.5 font-medium">Data</th>
                   <th className="px-2 py-1.5 font-medium">Evento</th>
@@ -197,7 +197,7 @@ function PublicationDetail({
                           .map((slot) => (
                             <span
                               key={slot.id}
-                              className="rounded-[4px] px-1.5 py-0.5 text-[12px] font-medium"
+                              className="rounded-[4px] px-1.5 py-0.5 text-[13.5px] font-medium"
                               style={{
                                 background: slot.member_color ?? undefined,
                                 color: slot.member_color ? contrastText(slot.member_color) : undefined,
@@ -214,7 +214,7 @@ function PublicationDetail({
               </tbody>
             </table>
           </div>
-          <p className="text-[12px] text-faint">Prévia gerada a partir do banco.</p>
+          <p className="text-[13.5px] text-faint">Prévia gerada a partir do banco.</p>
         </div>
       ) : (
         <Spinner />
@@ -226,8 +226,8 @@ function PublicationDetail({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className={cn("rounded-[6px] border border-line bg-sunken p-2.5")}>
-      <p className="text-[12px] text-faint">{label}</p>
-      <p className="num mt-0.5 text-[12px]">{value}</p>
+      <p className="text-[13.5px] text-faint">{label}</p>
+      <p className="num mt-0.5 text-[13.5px]">{value}</p>
     </div>
   );
 }

@@ -96,7 +96,7 @@ function FlowStep({
     >
       <span
         className={cn(
-          "num flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border text-[12px] transition-colors",
+          "num flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border text-[13.5px] transition-colors",
           done && "border-accent bg-accent text-accent-ink",
           !done && state.error && "border-danger/70 text-danger",
           !done && !state.error && "border-line-strong text-faint",
@@ -108,7 +108,7 @@ function FlowStep({
       <span className="flex min-w-0 flex-col text-left leading-tight">
         <span
           className={cn(
-            "truncate text-[12px] md:text-[13px]",
+            "truncate text-[13.5px] md:text-[14.5px]",
             active ? "font-medium text-ink" : "text-muted group-hover:text-ink",
           )}
         >
@@ -116,7 +116,7 @@ function FlowStep({
         </span>
         <span
           className={cn(
-            "hidden truncate text-[12px] md:block",
+            "hidden truncate text-[13.5px] md:block",
             state.error ? "text-danger" : "text-faint",
           )}
         >
@@ -150,7 +150,7 @@ function BaseLink({
       aria-current={active ? "page" : undefined}
       onClick={() => guardNavigation(() => navigate(to))}
       className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-[6px] px-2 text-[12px] transition-colors",
+        "inline-flex h-8 items-center gap-1.5 rounded-[6px] px-2 text-[13.5px] transition-colors",
         active ? "bg-raised text-ink" : "text-muted hover:bg-raised/70 hover:text-ink",
       )}
     >
@@ -214,13 +214,13 @@ function TopBar() {
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-accent/30 bg-accent/10">
-          <span className="display text-[15px] font-semibold text-accent">E</span>
+          <span className="display text-[16.5px] font-semibold text-accent">E</span>
         </div>
         <div className="min-w-0">
-          <p className="display truncate text-[15px] font-semibold leading-tight">
+          <p className="display truncate text-[16.5px] font-semibold leading-tight">
             {selected?.label ?? "Nenhum período"}
           </p>
-          <p className="num truncate text-[12px] leading-tight text-faint">
+          <p className="num truncate text-[13.5px] leading-tight text-faint">
             {selected
               ? `${formatDate(selected.start_date)} a ${formatDate(selected.end_date)}`
               : "Crie um período para começar"}
@@ -231,7 +231,7 @@ function TopBar() {
       <div className="ml-auto flex items-center gap-3">
         {selected ? (
           <>
-            <div className="hidden items-center gap-3 text-[12px] sm:flex">
+            <div className="hidden items-center gap-3 text-[13.5px] sm:flex">
               <span className="num text-muted">
                 {filled}/{total} <span className="font-sans text-faint">vagas</span>
               </span>

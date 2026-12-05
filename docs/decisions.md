@@ -308,3 +308,11 @@ Contexto: a IBM Plex Mono em datas e contagens dava um ar de painel de desenvolv
 Decisão: remover a IBM Plex Mono e o token `--font-mono`. A classe `.num` passa a usar apenas `font-variant-numeric: tabular-nums` na Source Sans 3.
 
 Consequências: o app fica com duas fontes, Bricolage Grotesque e Source Sans 3. O alinhamento de números e datas continua, sem mono.
+
+## 2026-12-05 - Escala tipográfica 10% maior
+
+Contexto: a interface parecia pequena em 1440px, principalmente a tabela e os metadados em 12px.
+
+Decisão: subir a escala em cerca de 10%. Metadados e tabela vão para 13,5px; controles para 14,5px; corpo para 15px; títulos de painel para 15px; nome do período para 16,5px; título de página para 22px.
+
+Consequências: a leitura fica mais confortável sem sair da densidade de painel. A escala do `DESIGN.md` passa a refletir os valores reais.
