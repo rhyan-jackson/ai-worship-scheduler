@@ -27,7 +27,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
   primary:
     "bg-accent text-accent-ink hover:brightness-95 border border-transparent disabled:bg-line disabled:text-faint",
   secondary:
-    "bg-raised text-ink border border-line hover:border-line-strong hover:bg-[#23242a] disabled:text-faint",
+    "bg-raised text-ink border border-line hover:border-line-strong hover:bg-raised disabled:text-faint",
   ghost: "bg-transparent text-muted border border-transparent hover:bg-raised hover:text-ink",
   danger: "bg-transparent text-danger border border-line hover:border-danger/60 hover:bg-danger/10",
   quiet: "bg-transparent text-muted border border-transparent hover:text-ink",
@@ -205,10 +205,10 @@ export function DialogShell({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/65 backdrop-blur-[1px]" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/65" />
         <Dialog.Content
           className={cn(
-            "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-[8px] border border-line bg-surface shadow-2xl focus:outline-none",
+            "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-[8px] border border-line bg-surface focus:outline-none",
             widths[width],
           )}
         >
@@ -252,7 +252,7 @@ export function SheetShell({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
-        <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[360px] flex-col border-l border-line bg-surface shadow-2xl focus:outline-none">
+        <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[360px] flex-col border-l border-line bg-surface focus:outline-none">
           <div className="flex items-start justify-between border-b border-line px-4 py-3">
             <div>
               <Dialog.Title className="text-sm font-semibold">{title}</Dialog.Title>
@@ -295,7 +295,7 @@ export function ConfirmDialog({
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-black/65" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[8px] border border-line bg-surface p-5 shadow-2xl">
+        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[8px] border border-line bg-surface p-5">
           <AlertDialog.Title className="text-sm font-semibold">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 text-[13px] text-muted">
             {description}
@@ -366,7 +366,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={toast.id}
             role="status"
             className={cn(
-              "pointer-events-auto rounded-[8px] border bg-raised px-3.5 py-3 shadow-xl",
+              "pointer-events-auto rounded-[8px] border bg-raised px-3.5 py-3",
               toast.tone === "success" && "border-success/40",
               toast.tone === "error" && "border-danger/50",
               toast.tone === "info" && "border-info/40",

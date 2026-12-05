@@ -19,7 +19,7 @@ import {
   useToast,
 } from "../../components/ui";
 import { api } from "../../lib/api";
-import { cn, formatDate, isoDate, rangeDays } from "../../lib/utils";
+import { cn, contrastText, formatDate, isoDate, rangeDays, useMediaQuery } from "../../lib/utils";
 import type { Member } from "../../types";
 
 const WEEKDAY_LABEL = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
@@ -49,6 +49,7 @@ export function TeamPage() {
   const roles = bootstrap?.roles ?? [];
   const period = schedule?.period ?? null;
   const today = isoDate(new Date());
+  const desktop = useMediaQuery("(min-width: 1024px)");
 
   const unavailabilityRows = useMemo(
     () => unavailabilities ?? [],
@@ -189,13 +190,11 @@ export function TeamPage() {
           ) : (
             <div className="overflow-x-auto scroll-thin">
               <table className="w-full min-w-[720px] text-left text-[13px]">
-                <thead className="bg-sunken text-[11px] uppercase tracking-wide text-faint">
+                <thead className="bg-sunken text-[11px] text-faint">
                   <tr>
                     <th className="px-4 py-2 font-medium">Membro</th>
                     <th className="px-3 py-2 font-medium">Papéis</th>
-                    <th className="px-3 py-2 font-medium">Carga</th>
-                    <th className="px-3 py-2 font-medium">Limite</th>
-                    <th className="px-3 py-2 font-medium">Status</th>
+                    <th className="px-3 py-2 font-medium">Carga em 30 dias</th>
                     <th className="w-24 px-3 py-2" />
                   </tr>
                 </thead>
@@ -205,14 +204,16 @@ export function TeamPage() {
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                           <span
-                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-[#1f2937]"
-                            style={{ background: member.color }}
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+                            style={{ background: member.color, color: contrastText(member.color) }}
                           >
                             {member.name.slice(0, 1)}
                           </span>
-                          <div>
-                            <p className="font-medium">{member.name}</p>
-                            <p className="num text-[11px] text-faint">#{member.id}</p>
+                          <div className="min-w-0">
+                            <p className="truncate font-medium">{member.name}</p>
+                            {!member.active ? (
+                              <p className="text-[11px] text-faint">inativo</p>
+                            ) : null}
                           </div>
                         </div>
                       </td>
@@ -228,18 +229,13 @@ export function TeamPage() {
                       <td className="num px-3 py-2.5">
                         {member.window_load ?? member.load}/{member.max_shifts}
                       </td>
-                      <td className="num px-3 py-2.5 text-muted">{member.max_shifts}</td>
-                      <td className="px-3 py-2.5">
-                        <Badge tone={member.active ? "success" : "neutral"}>
-                          {member.active ? "Ativo" : "Inativo"}
-                        </Badge>
-                      </td>
                       <td className="px-3 py-2.5">
                         <div className="flex justify-end gap-1">
                           <Button
                             size="icon"
                             variant="ghost"
                             aria-label={`Editar ${member.name}`}
+                            disabled={!desktop}
                             onClick={() => setMemberDialog(member)}
                           >
                             <Pencil size={14} />
@@ -248,6 +244,7 @@ export function TeamPage() {
                             size="icon"
                             variant="ghost"
                             aria-label={`Excluir ${member.name}`}
+                            disabled={!desktop}
                             onClick={() => setDeleteTarget(member)}
                           >
                             <Trash2 size={14} />
@@ -347,6 +344,7 @@ export function TeamPage() {
                         type="button"
                         aria-label={`Remover indisponibilidade de ${member?.name ?? row.member_id} em ${formatDate(row.date)}`}
                         className="text-faint hover:text-danger"
+                        disabled={!desktop}
                         onClick={() =>
                           toggleMutation.mutate({
                             memberId: row.member_id,
@@ -380,7 +378,7 @@ export function TeamPage() {
               <table className="w-full min-w-max border-separate border-spacing-0 text-[11px]">
                 <thead>
                   <tr>
-                    <th className="sticky left-0 z-20 w-[136px] border-b border-r border-line bg-sunken px-3 py-1.5 text-left font-medium uppercase tracking-wide text-faint">
+                    <th className="sticky left-0 z-20 w-[136px] border-b border-r border-line bg-sunken px-3 py-1.5 text-left font-medium tracking-wide text-faint">
                       Membro
                     </th>
                     {days.map((day) => (
@@ -393,8 +391,8 @@ export function TeamPage() {
                         )}
                         title={formatDate(day)}
                       >
-                        <span className="block text-[8px] uppercase">{WEEKDAY_LABEL[weekdayIndex(day)]}</span>
-                        <span className="num block text-[10px]">{day.slice(8, 10)}</span>
+                        <span className="block text-[10px]">{WEEKDAY_LABEL[weekdayIndex(day)]}</span>
+                        <span className="num block text-[11px]">{day.slice(8, 10)}</span>
                       </th>
                     ))}
                   </tr>
@@ -427,7 +425,7 @@ export function TeamPage() {
                               type="button"
                               aria-label={`${member.name} em ${formatDate(day)}`}
                               aria-pressed={marked}
-                              disabled={disabled}
+                              disabled={disabled || !desktop}
                               onClick={() =>
                                 toggleMutation.mutate({
                                   memberId: member.id,

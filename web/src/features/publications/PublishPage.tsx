@@ -13,7 +13,7 @@ import {
   Table2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useBootstrap, usePublications, useSchedule } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
 import { PageHeader } from "../../components/PageHeader";
@@ -94,20 +94,54 @@ export function PublishPage() {
   const period = schedule?.period ?? bootstrap?.periods.find((item) => item.id === periodId) ?? null;
   const filled = period?.filled ?? 0;
   const total = period?.total ?? 0;
-  const conflicts = schedule?.conflicts?.length ?? 0;
+  const openMandatory = (schedule?.conflicts ?? []).filter(
+    (conflict) => conflict.type === "open_mandatory",
+  ).length;
+  const conflicts = (schedule?.conflicts ?? []).filter(
+    (conflict) => conflict.type !== "open_mandatory",
+  ).length;
   const published = period?.status === "published";
+  const publication = publications?.find((item) => item.period_id === periodId) ?? null;
+  const renderedAt = publication?.rendered_at ?? publication?.published_at;
+  const stale = Boolean(
+    published && publication?.updated_at && renderedAt && publication.updated_at > renderedAt,
+  );
+  const ready = Boolean(
+    period && (period.event_count ?? 0) > 0 && total > 0 && openMandatory === 0 && conflicts === 0,
+  );
   const checks = [
-    { ok: Boolean(period && (period.event_count ?? 0) > 0), label: `${period?.event_count ?? 0} datas no período` },
-    { ok: total > 0 && filled === total, label: `${filled}/${total} vagas preenchidas` },
-    { ok: conflicts === 0, label: plural(conflicts, "conflito", "conflitos") },
-    { ok: published, label: published ? "publicado" : "ainda não publicado" },
+    {
+      ok: Boolean(period && (period.event_count ?? 0) > 0),
+      label: plural(period?.event_count ?? 0, "data no período", "datas no período"),
+      to: "/periodo",
+    },
+    {
+      ok: total > 0 && openMandatory === 0,
+      label:
+        total === 0
+          ? "sem escala"
+          : openMandatory > 0
+            ? plural(openMandatory, "vaga aberta", "vagas abertas")
+            : `${filled}/${total} vagas preenchidas`,
+      to: "/",
+    },
+    {
+      ok: conflicts === 0,
+      label: plural(conflicts, "conflito", "conflitos"),
+      to: "/",
+    },
+    {
+      ok: published,
+      label: published ? "publicado" : "ainda não publicado",
+      to: "/publicar",
+    },
   ];
 
   return (
     <div className="pb-10">
       <PageHeader
         title="Publicar"
-        subtitle="Feche o período, gere o documento oficial e guarde o histórico. A cadeia de publicações é o que o solver usa para conectar escalas."
+        subtitle="Confira o que falta, publique e exporte. Publicações anteriores ajudam a distribuir as próximas escalas."
         meta={
           <>
             <span>{period?.label ?? "sem período"}</span>
@@ -121,9 +155,12 @@ export function PublishPage() {
         <section className="panel mb-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
             <h2 className="text-[13px] font-semibold">Período selecionado</h2>
-            <Badge tone={published ? "success" : "neutral"}>
-              {published ? "Publicado" : "Rascunho"}
-            </Badge>
+            <div className="flex items-center gap-2">
+              {stale ? <Badge tone="warning">Desatualizado</Badge> : null}
+              <Badge tone={published ? "success" : "neutral"}>
+                {published ? "Publicado" : "Rascunho"}
+              </Badge>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-4 p-4">
             <ul className="flex min-w-[240px] flex-1 flex-col gap-1.5">
@@ -135,13 +172,19 @@ export function PublishPage() {
                     <CircleAlert size={13} className="text-warning" />
                   )}
                   <span className={check.ok ? "text-muted" : "text-ink"}>{check.label}</span>
+                  {!check.ok && check.to !== "/publicar" ? (
+                    <Link to={check.to} className="text-accent hover:underline">
+                      Corrigir
+                    </Link>
+                  ) : null}
                 </li>
               ))}
             </ul>
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
-                disabled={!periodId || exportMutation.isPending}
+                disabled={!periodId || exportMutation.isPending || !published}
+                title={published ? undefined : "Publique o período para exportar"}
                 onClick={() => exportMutation.mutate()}
               >
                 <ArrowDownToLine size={14} /> {exportMutation.isPending ? "Gerando…" : "PDF e PNG"}
@@ -166,7 +209,8 @@ export function PublishPage() {
               ) : (
                 <Button
                   variant="primary"
-                  disabled={!periodId || publishMutation.isPending}
+                  disabled={!periodId || publishMutation.isPending || !ready}
+                  title={ready ? undefined : "Resolva os itens pendentes antes de publicar"}
                   onClick={() => publishMutation.mutate()}
                 >
                   <Lock size={14} /> {publishMutation.isPending ? "Publicando…" : "Publicar"}
@@ -175,6 +219,12 @@ export function PublishPage() {
             </div>
           </div>
         </section>
+
+        {stale ? (
+          <p className="mb-3 text-[11px] text-warning">
+            A escala mudou depois da publicação. Gere o PDF e o PNG de novo antes de compartilhar.
+          </p>
+        ) : null}
 
         <div className="flex items-center justify-between pb-2">
           <h2 className="text-[13px] font-semibold">Períodos publicados</h2>
@@ -185,7 +235,7 @@ export function PublishPage() {
             <EmptyState
               icon={<History size={26} />}
               title="Nada publicado ainda"
-              description="Publique o primeiro período na tela Escala. A publicação vira o documento oficial e entra no histórico dos próximos solves."
+              description="Publique o período atual. Ele vira o documento oficial e entra no histórico."
             />
           </div>
         ) : (
@@ -262,7 +312,13 @@ export function PublishPage() {
                   <Button size="sm" variant="ghost" onClick={() => setDetail(publication)}>
                     <ExternalLink size={13} /> Detalhes
                   </Button>
-                  <Button size="sm" variant="ghost" className="ml-auto text-danger" onClick={() => setUnpublishTarget(publication)}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="ml-auto text-danger"
+                    disabled={!desktop}
+                    onClick={() => setUnpublishTarget(publication)}
+                  >
                     <LockOpen size={13} /> Despublicar
                   </Button>
                 </div>
@@ -316,7 +372,7 @@ function PublicationDetail({
           </div>
           <div className="overflow-auto rounded-[6px] border border-line scroll-thin">
             <table className="w-full min-w-[640px] text-left text-[11px]">
-              <thead className="bg-sunken text-[11px] uppercase tracking-wide text-faint">
+              <thead className="bg-sunken text-[11px] text-faint">
                 <tr>
                   <th className="px-2 py-1.5 font-medium">Data</th>
                   <th className="px-2 py-1.5 font-medium">Evento</th>
@@ -352,7 +408,7 @@ function PublicationDetail({
               </tbody>
             </table>
           </div>
-          <p className="text-[11px] text-faint">Prévia gerada a partir do banco, sem CSV intermediário.</p>
+          <p className="text-[11px] text-faint">Prévia gerada a partir do banco.</p>
         </div>
       ) : (
         <Spinner />
@@ -364,7 +420,7 @@ function PublicationDetail({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className={cn("rounded-[6px] border border-line bg-sunken p-2.5")}>
-      <p className="text-[11px] uppercase tracking-wide text-faint">{label}</p>
+      <p className="text-[11px] text-faint">{label}</p>
       <p className="num mt-0.5 text-[12px]">{value}</p>
     </div>
   );

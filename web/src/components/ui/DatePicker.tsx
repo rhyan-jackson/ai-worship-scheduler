@@ -207,7 +207,7 @@ export function DatePicker({
           <Popover.Content
             sideOffset={6}
             align="start"
-            className="z-50 w-[268px] rounded-[8px] border border-line bg-raised p-2 shadow-xl outline-none"
+            className="z-50 w-[268px] rounded-[8px] border border-line bg-raised p-2 outline-none"
           >
             <div className="flex items-center justify-between pb-1.5">
               <button
@@ -230,7 +230,7 @@ export function DatePicker({
                 <ChevronRight size={14} />
               </button>
             </div>
-            <div className="grid grid-cols-7 gap-y-1 pb-1 text-center text-[10px] uppercase tracking-wide text-faint">
+            <div className="grid grid-cols-7 gap-y-1 pb-1 text-center text-[11px] text-faint">
               {WEEKDAY_SHORT.map((label) => (
                 <span key={label}>{label}</span>
               ))}

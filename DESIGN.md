@@ -18,7 +18,7 @@ Referência: `auto.sh`. Superfícies near-black, bordas hairline, tipografia gro
 | `--border-strong` | `rgba(255,255,255,0.18)` | foco e separadores |
 | `--text` | `#F4F4F5` | texto primário |
 | `--text-muted` | `#A1A1AA` | secundário |
-| `--text-faint` | `#71717A` | terciário, metadados |
+| `--text-faint` | `#8B8B94` | terciário, metadados |
 | `--accent` | `#D4FF4F` | ação primária e seleção |
 | `--accent-ink` | `#141518` | texto sobre accent |
 | `--success` | `#4ADE80` | publicado, válido |
@@ -45,14 +45,14 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 
 ## Layout
 
-- Sidebar fixa de 216px com a trilha numerada de quatro etapas e a base no rodapé.
-- Cada etapa mostra um ponto de estado e um resumo curto ("10 datas", "0/30 vagas").
-- Top bar de 56px com período, status, intervalo e atalho para Publicar.
-- Status bar de 36px com vagas, conflitos, estado e versão.
-- Conteúdo com padding de 24px; grade ocupa a largura toda.
+- Barra lateral de 64px, encolhida por padrão, só com a base (Modelos e Ferramentas).
+  O toggle expande para 200px; a escolha persiste em `localStorage`.
+- Top bar de 56px com período, intervalo, vagas, conflitos e atalho de base no mobile.
+- Trilha de 48px logo abaixo, com as quatro etapas em círculos conectados.
+- Conteúdo com padding de 24px; a grade ocupa a largura toda.
 - Inspetor lateral de 320px, recolhível; em 1024px vira sheet.
-- Período em duas colunas: formulário e datas à esquerda, 360px de ações à direita.
-- Em 390px: sidebar vira menu, grade rola na horizontal, edição desabilitada.
+- Período em coluna única de até 880px: intervalo, recorrência e datas, nessa ordem.
+- Em 390px: sidebar some, a trilha permanece, a grade rola na horizontal e a edição fica desabilitada.
 
 ## Componentes
 
@@ -65,6 +65,9 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
   hoje com ponto accent, selecionado com fundo accent, fora do intervalo a 40% e não clicável.
 - Data avulsa: borda esquerda `info` na lista e badge "avulsa"; data mantida por pino usa
   badge "mantida" em `warning`.
+- Etapa da trilha: círculo de 22px, conector de 16px, número em mono. Concluída enche o
+  círculo de accent com check escuro; pendente fica em borda hairline; erro usa `danger`.
+- Um único lugar para publicar e exportar: a etapa Publicar. A Escala só leva até ela.
 - Badge: 20px de altura, 4px de raio, ícone + texto.
 - Tabela: cabeçalho sunken fixo, linhas com borda inferior, hover `surface-raised`.
 - Célula de escala: pastel com texto escuro, pino à direita, alerta no canto.

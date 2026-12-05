@@ -161,3 +161,43 @@ Contexto: "Não foi possível salvar Erro 500" impedia fechar o período.
 Decisão: `audit()` serializa o detalhe com `default=str`, porque o payload carrega `date`.
 
 Consequências: nenhum endpoint que audita datas devolve 500. Coberto por teste.
+
+## 2026-12-05 - Trilha no topo e sidebar recolhida
+
+Contexto: a trilha na lateral competia com a grade e o usuário não via o fluxo como sequência.
+
+Decisão: Período, Equipe, Escala e Publicar viram uma trilha horizontal de círculos conectados na barra do topo. A barra lateral começa recolhida, guarda só Modelos e Ferramentas e expande sob demanda. A status bar separada some; vagas e conflitos passam para a linha superior.
+
+Consequências: a etapa concluída enche o círculo de accent; a ativa muda o rótulo e o `aria-current`; erro usa `danger`. O mobile mantém a trilha e não ganha a sidebar.
+
+## 2026-12-05 - Publicar é o único lugar de publicar e exportar
+
+Contexto: a Escala tinha diálogos próprios de publicar e exportar, com regras diferentes da página Publicar.
+
+Decisão: os diálogos saem da Escala. O botão Publicar leva a `/publicar`, que concentra checklist, publicação, PDF/PNG/CSV e histórico. Exportar só habilita depois de publicado.
+
+Consequências: um gate só, uma política de exportação só. Menos código e menos divergência.
+
+## 2026-12-05 - Documento publicado marcado como desatualizado
+
+Contexto: editar a escala depois de publicar deixava o PDF antigo sem aviso.
+
+Decisão: `publications.rendered_at` guarda quando o PDF/PNG foi gerado. Se `updated_at > rendered_at`, a página Publicar mostra "Desatualizado" e pede nova geração. Edição manual, pino e mudança de vagas atualizam `updated_at`.
+
+Consequências: o usuário sabe quando o arquivo compartilhado não corresponde mais à escala.
+
+## 2026-12-05 - Correções de pipeline
+
+Contexto: a auditoria encontrou caminhos que perdiam dados ou divergiam entre solver, edição e publicação.
+
+Decisão:
+- A janela de publicação considera só janelas que contêm datas do período, não o histórico inteiro.
+- Trocar o modelo de uma data não remove vaga preenchida em silêncio: a operação é bloqueada com a lista de pessoas.
+- `set_custom_demand` invalida a relação de demandas antes de recalcular as vagas.
+- PATCH parcial de período preserva as datas avulsas existentes.
+- `template_id` e `role_id` inexistentes devolvem 400; `IntegrityError` devolve 409.
+- Período sem datas ou sem vagas não publica.
+- CSV de eventos e de publicação carrega `recurrence`, `name`, `origin` e `mandatory`; a importação deriva a recorrência.
+- O downgrade da migration de recorrência é bloqueado se houver data sem modelo.
+
+Consequências: o pipeline falha com mensagem, não com 500, e não apaga trabalho manual sem aviso.

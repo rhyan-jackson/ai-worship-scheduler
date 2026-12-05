@@ -4,10 +4,6 @@ import {
   ArrowDownToLine,
   Check,
   CircleAlert,
-  Eye,
-  FileImage,
-  FileText,
-  Filter,
   History,
   Lock,
   Pin,
@@ -15,58 +11,50 @@ import {
   Play,
   Redo2,
   Search,
-  Unlock,
   Undo2,
-  Users,
   Wand2,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useSchedule } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
 import { PageHeader } from "../../components/PageHeader";
 import {
   Badge,
   Button,
-  DialogShell,
   EmptyState,
   Field,
   Input,
   SheetShell,
   Spinner,
-  Textarea,
   useToast,
 } from "../../components/ui";
-import { api, fileUrl } from "../../lib/api";
+import { api } from "../../lib/api";
 import { cn, contrastText, formatDate, plural, useMediaQuery } from "../../lib/utils";
-import type { ExportResult, ScheduleEvent, Slot, SolveResult } from "../../types";
+import type { ScheduleEvent, Slot, SolveResult } from "../../types";
 
 type Patch = { assignmentId: number; member_id?: number | null; pinned: boolean };
 type SlotKey = { eventId: number; roleId: number; slotIndex: number };
 
 export function SchedulePage() {
   const { periodId } = usePeriod();
+  const navigate = useNavigate();
   const { data: schedule, isLoading } = useSchedule(periodId);
   const queryClient = useQueryClient();
   const toast = useToast();
   const desktop = useMediaQuery("(min-width: 1024px)");
 
   const [memberFilter, setMemberFilter] = useState<number | "all">("all");
-  const [roleFilter, setRoleFilter] = useState<number | "all">("all");
   const [onlyConflicts, setOnlyConflicts] = useState(false);
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [selected, setSelected] = useState<SlotKey | null>(null);
-  const [publishOpen, setPublishOpen] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
-  const [notes, setNotes] = useState("");
   const [jobId, setJobId] = useState<string | null>(null);
   const [solveResult, setSolveResult] = useState<SolveResult | null>(null);
   const [solveDiff, setSolveDiff] = useState<number | null>(null);
   const [jobError, setJobError] = useState<string | null>(null);
   const [undoStack, setUndoStack] = useState<Patch[][]>([]);
   const [redoStack, setRedoStack] = useState<Patch[][]>([]);
-  const [search, setSearch] = useState("");
-  const searchRef = useRef<HTMLInputElement>(null);
   const beforeSolve = useRef<{ patches: Patch[]; keys: Record<number, string> } | null>(null);
 
   useEffect(() => {
@@ -164,57 +152,22 @@ export function SchedulePage() {
     };
   }, [jobId]);
 
-  const publishMutation = useMutation({
-    mutationFn: () => api.publish(periodId as number, notes),
-    onSuccess: () => {
-      setPublishOpen(false);
-      invalidate();
-      toast.push({ title: "Período publicado", description: "O documento agora pode ser exportado.", tone: "success" });
-    },
-    onError: (error: Error) => toast.push({ title: "Publicação bloqueada", description: error.message, tone: "error" }),
-  });
-
-  const unpublishMutation = useMutation({
-    mutationFn: () => api.unpublish(periodId as number),
-    onSuccess: () => {
-      invalidate();
-      toast.push({ title: "Publicação removida", description: "A escala continua como rascunho.", tone: "info" });
-    },
-    onError: (error: Error) => toast.push({ title: "Falha ao despublicar", description: error.message, tone: "error" }),
-  });
-
-  const exportMutation = useMutation({
-    mutationFn: () => api.exportPeriod(periodId as number),
-    onSuccess: () => invalidate(),
-    onError: (error: Error) => toast.push({ title: "Falha ao exportar", description: error.message, tone: "error" }),
-  });
-
   const period = schedule?.period ?? null;
   const events = schedule?.events ?? [];
   const members = schedule?.members ?? [];
-  const conflictIds = new Set((schedule?.conflicts ?? []).map((conflict) => conflict.assignment_id));
-  const roleOptions = useMemo(() => {
-    const map = new Map<number, string>();
-    for (const event of events) for (const slot of event.slots) map.set(slot.role_id, slot.role);
-    return [...map.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
-  }, [events]);
-  const columns = useMemo(() => buildColumns(events), [events]);
-  const visibleColumns = useMemo(
-    () => (roleFilter === "all" ? columns : columns.filter((column) => column.roleId === roleFilter)),
-    [columns, roleFilter],
+  const realConflicts = (schedule?.conflicts ?? []).filter(
+    (conflict) => conflict.type !== "open_mandatory",
   );
+  const conflictIds = new Set(realConflicts.map((conflict) => conflict.assignment_id));
+  const columns = useMemo(() => buildColumns(events), [events]);
 
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
       if (onlyConflicts && !event.slots.some((slot) => conflictIds.has(slot.id))) return false;
       if (onlyOpen && !event.slots.some((slot) => !slot.member_id)) return false;
-      if (search) {
-        const haystack = `${event.date} ${event.weekday} ${event.template}`.toLowerCase();
-        if (!haystack.includes(search.toLowerCase())) return false;
-      }
       return true;
     });
-  }, [events, onlyConflicts, onlyOpen, conflictIds, search]);
+  }, [events, onlyConflicts, onlyOpen, conflictIds]);
 
   const selectedEvent = selected ? events.find((event) => event.id === selected.eventId) ?? null : null;
   const selectedSlot = selectedEvent
@@ -280,11 +233,6 @@ export function SchedulePage() {
         setSelected(null);
         return;
       }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        searchRef.current?.focus();
-        return;
-      }
       if (selectedSlot && !typing) {
         if (event.key === "Backspace") {
           event.preventDefault();
@@ -336,17 +284,15 @@ export function SchedulePage() {
     <div className="flex min-h-full flex-col pb-2">
       <PageHeader
         title="Escala"
-        subtitle="Resolva, ajuste, fixe e publique. Cada célula é uma vaga; o inspetor mostra a elegibilidade e o histórico."
+        subtitle="Resolva, ajuste e publique. Cada célula é uma vaga."
         meta={
           <>
-            <Badge tone={period?.status === "published" ? "success" : "neutral"}>
-              {period?.status === "published" ? "Publicado" : "Rascunho"}
-            </Badge>
             <span>{period?.label}</span>
-            <span className="num">{formatDate(period?.start_date)} a {formatDate(period?.end_date)}</span>
-            <span>{plural(schedule.conflicts.length, "conflito", "conflitos")}</span>
             {openMandatory > 0 ? (
-              <span className="text-warning">{plural(openMandatory, "obrigatória aberta", "obrigatórias abertas")}</span>
+              <span className="text-warning">{plural(openMandatory, "vaga aberta", "vagas abertas")}</span>
+            ) : null}
+            {realConflicts.length > 0 ? (
+              <span className="text-danger">{plural(realConflicts.length, "conflito", "conflitos")}</span>
             ) : null}
           </>
         }
@@ -361,10 +307,7 @@ export function SchedulePage() {
                   <Redo2 size={14} />
                 </Button>
               </div>
-              <Button variant="secondary" onClick={() => setExportOpen(true)}>
-                <ArrowDownToLine size={14} /> Exportar
-              </Button>
-              <Button variant="secondary" onClick={() => setPublishOpen(true)}>
+              <Button variant="secondary" onClick={() => navigate("/publicar")}>
                 <Lock size={14} /> Publicar
               </Button>
               <Button variant="primary" onClick={() => solveMutation.mutate()} disabled={Boolean(jobId)}>
@@ -372,7 +315,7 @@ export function SchedulePage() {
               </Button>
             </>
           ) : (
-            <Button variant="secondary" onClick={() => setExportOpen(true)}>
+            <Button variant="secondary" onClick={() => navigate("/publicar")}>
               <ArrowDownToLine size={14} /> Exportar
             </Button>
           )
@@ -415,48 +358,6 @@ export function SchedulePage() {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2 lg:px-6">
-        <div className="relative">
-          <Search size={13} className="pointer-events-none absolute left-2 top-2 text-faint" />
-          <Input
-            ref={searchRef}
-            className="h-7 w-[150px] pl-7 text-xs"
-            placeholder="Buscar data"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
-        <div className="flex items-center gap-1.5 rounded-[6px] border border-line bg-surface px-2 py-1">
-          <Filter size={12} className="text-faint" />
-          <select
-            aria-label="Filtrar por membro"
-            className="h-6 border-0 bg-transparent text-xs text-muted focus:outline-none"
-            value={memberFilter}
-            onChange={(event) => setMemberFilter(event.target.value === "all" ? "all" : Number(event.target.value))}
-          >
-            <option value="all">Todos os membros</option>
-            {members.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex items-center gap-1.5 rounded-[6px] border border-line bg-surface px-2 py-1">
-          <Users size={12} className="text-faint" />
-          <select
-            aria-label="Filtrar por papel"
-            className="h-6 border-0 bg-transparent text-xs text-muted focus:outline-none"
-            value={roleFilter}
-            onChange={(event) => setRoleFilter(event.target.value === "all" ? "all" : Number(event.target.value))}
-          >
-            <option value="all">Todos os papéis</option>
-            {roleOptions.map((role) => (
-              <option key={role.id} value={role.id}>
-                {role.name}
-              </option>
-            ))}
-          </select>
-        </div>
         <button
           type="button"
           onClick={() => setOnlyConflicts((value) => !value)}
@@ -477,16 +378,14 @@ export function SchedulePage() {
         >
           <CircleAlert size={12} /> Vagas abertas
         </button>
-        {(memberFilter !== "all" || roleFilter !== "all" || onlyConflicts || onlyOpen || search) && (
+        {(memberFilter !== "all" || onlyConflicts || onlyOpen) && (
           <Button
             size="sm"
             variant="ghost"
             onClick={() => {
               setMemberFilter("all");
-              setRoleFilter("all");
               setOnlyConflicts(false);
               setOnlyOpen(false);
-              setSearch("");
             }}
           >
             <X size={12} /> Limpar
@@ -510,28 +409,28 @@ export function SchedulePage() {
               <tr>
                 <th
                   rowSpan={2}
-                  className="sticky left-0 top-0 z-30 w-[104px] border-b border-r border-line bg-sunken px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wide text-faint"
+                  className="sticky left-0 top-0 z-30 w-[104px] border-b border-r border-line bg-sunken px-2 py-1.5 text-left text-[11px] font-medium text-faint"
                 >
                   Dia · Data
                 </th>
                 <th
                   rowSpan={2}
-                  className="sticky left-[104px] top-0 z-30 w-[132px] border-b border-r border-line bg-sunken px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wide text-faint"
+                  className="sticky left-[104px] top-0 z-30 w-[132px] border-b border-r border-line bg-sunken px-2 py-1.5 text-left text-[11px] font-medium text-faint"
                 >
                   Evento
                 </th>
-                {visibleColumns.map((column) => (
+                {columns.map((column) => (
                   <th
                     key={column.roleId}
                     colSpan={column.count}
-                    className="sticky top-0 z-20 border-b border-r border-line bg-sunken px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wide text-muted"
+                    className="sticky top-0 z-20 border-b border-r border-line bg-sunken px-2 py-1.5 text-center text-[11px] font-semibold text-muted"
                   >
                     {column.name}
                   </th>
                 ))}
               </tr>
               <tr>
-                {visibleColumns.flatMap((column) =>
+                {columns.flatMap((column) =>
                   Array.from({ length: column.count }, (_, index) => (
                     <th
                       key={`${column.roleId}-${index}`}
@@ -561,10 +460,10 @@ export function SchedulePage() {
                           {event.origin === "extra" ? "avulsa" : "mantida"}
                         </span>
                       ) : null}
-                      <span>{event.slots.length} vagas</span>
+                      <span>{plural(event.slots.length, "vaga", "vagas")}</span>
                     </p>
                   </td>
-                  {visibleColumns.flatMap((column) =>
+                  {columns.flatMap((column) =>
                     Array.from({ length: column.count }, (_, index) => {
                       const slot = event.slots.find(
                         (item) => item.role_id === column.roleId && item.slot_index === index + 1,
@@ -577,7 +476,7 @@ export function SchedulePage() {
                               "border-b border-r border-line bg-surface/40 px-1 py-1",
                             )}
                           >
-                            <div className="h-8" />
+                            <div className="h-10" />
                           </td>
                         );
                       }
@@ -590,7 +489,7 @@ export function SchedulePage() {
                             disabled={!desktop}
                             onClick={() => setSelected({ eventId: event.id, roleId: slot.role_id, slotIndex: slot.slot_index })}
                             className={cn(
-                              "relative flex h-8 w-full items-center justify-center gap-1 overflow-hidden rounded-[4px] px-1 text-[11px] font-medium transition-opacity",
+                              "relative flex h-10 w-full items-center justify-center gap-1 overflow-hidden rounded-[4px] px-1 text-[11px] font-medium transition-opacity",
                               slot.member ? "" : "border border-dashed border-line text-faint hover:border-line-strong hover:text-ink",
                               hasConflict && "ring-1 ring-danger",
                               dimmed && "opacity-30",
@@ -622,7 +521,7 @@ export function SchedulePage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 border-t border-line bg-surface px-4 py-2">
-        <span className="mr-1 text-[11px] uppercase tracking-wide text-faint">Carga</span>
+        <span className="mr-1 text-[11px] text-faint">Carga</span>
         {members.map((member) => {
           const active = memberFilter === member.id;
           return (
@@ -634,12 +533,12 @@ export function SchedulePage() {
                 "inline-flex h-6 items-center gap-1.5 rounded-[4px] border px-1.5 text-[11px]",
                 active ? "border-line-strong bg-raised text-ink" : "border-line bg-sunken text-muted hover:text-ink",
               )}
-              title={`${member.name} · ${member.load}/${member.max_shifts}`}
+              title={`${member.name} · ${member.window_load ?? member.load}/${member.max_shifts} em 30 dias`}
             >
               <span className="h-2 w-2 rounded-full" style={{ background: member.color }} />
               {member.name.split(" ")[0]}
               <span className="num text-[11px] text-faint">
-                {member.load}/{member.max_shifts}
+                {member.window_load ?? member.load}/{member.max_shifts}
               </span>
             </button>
           );
@@ -658,29 +557,6 @@ export function SchedulePage() {
         onClear={() => selectedSlot && editSlot(selectedSlot, null, false)}
       />
 
-      <PublishDialog
-        open={publishOpen}
-        onOpenChange={setPublishOpen}
-        period={period}
-        openMandatory={openMandatory}
-        conflicts={schedule.conflicts.length}
-        continuityWarnings={solveResult?.continuity_warnings ?? []}
-        notes={notes}
-        setNotes={setNotes}
-        pending={publishMutation.isPending}
-        onPublish={() => publishMutation.mutate()}
-        onUnpublish={() => unpublishMutation.mutate()}
-        published={period?.status === "published"}
-      />
-
-      <ExportDialog
-        open={exportOpen}
-        onOpenChange={setExportOpen}
-        result={exportMutation.data ?? null}
-        pending={exportMutation.isPending}
-        onGenerate={() => exportMutation.mutate()}
-        published={period?.status === "published"}
-      />
     </div>
   );
 }
@@ -733,7 +609,7 @@ function SolveBanner({
       </div>
       <div className="min-w-0 flex-1">
         <p className={cn("text-[13px] font-medium", success ? "text-success" : "text-danger")}>
-          {success ? `Escala resolvida em ${result.elapsed_ms} ms` : "Não foi possível fechar a escala"}
+          {success ? "Escala resolvida" : "Não foi possível fechar a escala"}
           {success && diff !== null ? ` · ${plural(diff, "vaga alterada", "vagas alteradas")}` : ""}
         </p>
         {success ? (
@@ -837,7 +713,7 @@ function SlotInspector({
       open={open}
       onOpenChange={onOpenChange}
       title={`${slot.member ?? "Vaga aberta"}`}
-      description={`${formatDate(event.date)} · ${event.template} · ${slot.role} ${slot.slot_index}`}
+      description={`${formatDate(event.date)} · ${event.name ?? event.template ?? "Sem modelo"} · ${slot.role} ${slot.slot_index}`}
       footer={
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={onPin} disabled={!slot.member_id}>
@@ -900,7 +776,7 @@ function SlotInspector({
                 {lessDesirable ? <Badge tone="warning">menos desejável</Badge> : null}
                 {eligible ? (
                   <span className="num text-[11px] text-faint">
-                    {member.load}/{member.max_shifts}
+                    {member.window_load ?? member.load}/{member.max_shifts}
                   </span>
                 ) : (
                   <span className="text-[11px] text-faint">{reason}</span>
@@ -911,7 +787,7 @@ function SlotInspector({
         </div>
 
         <div className="rounded-[6px] border border-line bg-sunken p-2.5">
-          <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-faint">
+          <p className="flex items-center gap-1.5 text-[11px] text-faint">
             <History size={11} /> Continuidade
           </p>
           <p className="mt-1 text-[11px] text-muted">
@@ -924,7 +800,7 @@ function SlotInspector({
           </p>
           {slot.member_id && (schedule.member_history?.[String(slot.member_id)] ?? []).length > 0 ? (
             <div className="mt-3 border-t border-line pt-2">
-              <p className="text-[11px] uppercase tracking-wide text-faint">Últimas escalas publicadas</p>
+              <p className="text-[11px] text-faint">Últimas escalas publicadas</p>
               <ul className="mt-1 space-y-0.5">
                 {(schedule.member_history?.[String(slot.member_id)] ?? []).slice(0, 5).map((item) => (
                   <li key={`${item.date}-${item.role}`} className="flex items-center justify-between text-[11px] text-muted">
@@ -938,179 +814,5 @@ function SlotInspector({
         </div>
       </div>
     </SheetShell>
-  );
-}
-
-function PublishDialog({
-  open,
-  onOpenChange,
-  period,
-  openMandatory,
-  conflicts,
-  continuityWarnings,
-  notes,
-  setNotes,
-  pending,
-  onPublish,
-  onUnpublish,
-  published,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  period: { label: string; start_date: string; end_date: string; filled: number; total: number; full_participation: boolean } | null;
-  openMandatory: number;
-  conflicts: number;
-  continuityWarnings: { member: string; first_date: string; second_date: string }[];
-  notes: string;
-  setNotes: (value: string) => void;
-  pending: boolean;
-  onPublish: () => void;
-  onUnpublish: () => void;
-  published: boolean;
-}) {
-  return (
-    <DialogShell
-      open={open}
-      onOpenChange={onOpenChange}
-      title={published ? "Período publicado" : "Publicar período"}
-      description={period ? `${period.label} · ${formatDate(period.start_date)} a ${formatDate(period.end_date)}` : undefined}
-      footer={
-        published ? (
-          <>
-            <Button variant="ghost" onClick={() => onOpenChange(false)}>Fechar</Button>
-            <Button variant="danger" onClick={onUnpublish}>Despublicar</Button>
-          </>
-        ) : (
-          <>
-            <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button variant="primary" onClick={onPublish} disabled={pending || openMandatory > 0}>
-              {pending ? "Publicando…" : "Publicar"}
-            </Button>
-          </>
-        )
-      }
-    >
-      <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-[6px] border border-line bg-sunken p-2.5">
-            <p className="text-[11px] uppercase tracking-wide text-faint">Vagas</p>
-            <p className="num mt-1 text-sm">{period?.filled ?? 0}/{period?.total ?? 0}</p>
-          </div>
-          <div className="rounded-[6px] border border-line bg-sunken p-2.5">
-            <p className="text-[11px] uppercase tracking-wide text-faint">Obrigatórias abertas</p>
-            <p className={cn("num mt-1 text-sm", openMandatory > 0 ? "text-danger" : "text-success")}>{openMandatory}</p>
-          </div>
-          <div className="rounded-[6px] border border-line bg-sunken p-2.5">
-            <p className="text-[11px] uppercase tracking-wide text-faint">Conflitos</p>
-            <p className={cn("num mt-1 text-sm", conflicts > 0 ? "text-danger" : "text-success")}>{conflicts}</p>
-          </div>
-        </div>
-
-        {openMandatory > 0 ? (
-          <p className="rounded-[6px] border border-danger/30 bg-danger/10 p-2.5 text-xs text-danger">
-            Existem {openMandatory} vagas obrigatórias em aberto. Preencha antes de publicar.
-          </p>
-        ) : null}
-        {conflicts > 0 ? (
-          <p className="rounded-[6px] border border-warning/30 bg-warning/10 p-2.5 text-xs text-warning">
-            Há conflitos registrados. Publicar vai falhar se forem violações duras.
-          </p>
-        ) : null}
-        {continuityWarnings.length > 0 ? (
-          <div className="rounded-[6px] border border-warning/20 bg-warning/5 p-2.5 text-xs text-warning">
-            <p className="font-medium">Continuidade em eventos próximos</p>
-            <ul className="mt-1 space-y-0.5 text-muted">
-              {continuityWarnings.slice(0, 4).map((warning) => (
-                <li key={`${warning.member}-${warning.first_date}`}>
-                  {warning.member}: {formatDate(warning.first_date)} e {formatDate(warning.second_date)}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 text-[11px] text-faint">É um aviso, não um bloqueio.</p>
-          </div>
-        ) : null}
-
-        <Field label="Notas da publicação" hint="Opcional. Fica no histórico da publicação.">
-          <Textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
-        </Field>
-
-        {published ? (
-          <p className="rounded-[6px] border border-line bg-sunken p-2.5 text-xs text-muted">
-            Editar a escala publicada atualiza o documento. Despublicar mantém a escala como rascunho e remove o status.
-          </p>
-        ) : null}
-      </div>
-    </DialogShell>
-  );
-}
-
-function ExportDialog({
-  open,
-  onOpenChange,
-  result,
-  pending,
-  onGenerate,
-  published,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  result: ExportResult | null;
-  pending: boolean;
-  onGenerate: () => void;
-  published: boolean;
-}) {
-  return (
-    <DialogShell
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Exportar documento"
-      description="O PDF é o documento oficial. O PNG é a mesma composição para compartilhar."
-      footer={
-        <>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Fechar</Button>
-          <Button variant="primary" onClick={onGenerate} disabled={pending}>
-            {pending ? "Gerando…" : result ? "Gerar de novo" : "Gerar PDF e PNG"}
-          </Button>
-        </>
-      }
-    >
-      {!published ? (
-        <p className="mb-3 rounded-[6px] border border-warning/30 bg-warning/5 p-2.5 text-xs text-warning">
-          Este período ainda é rascunho. Você pode exportar para conferir, mas o documento oficial é o publicado.
-        </p>
-      ) : null}
-      {result ? (
-        <div className="flex flex-col gap-2">
-          <a
-            href={fileUrl(result.pdf)}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-2 rounded-[6px] border border-line bg-sunken px-3 py-2.5 text-[13px] hover:border-line-strong"
-          >
-            <FileText size={16} className="text-danger" />
-            <span className="flex-1">Abrir PDF</span>
-            <Eye size={14} className="text-faint" />
-          </a>
-          <a
-            href={fileUrl(result.png)}
-            download
-            className="flex items-center gap-2 rounded-[6px] border border-line bg-sunken px-3 py-2.5 text-[13px] hover:border-line-strong"
-          >
-            <FileImage size={16} className="text-info" />
-            <span className="flex-1">Baixar PNG</span>
-            <ArrowDownToLine size={14} className="text-faint" />
-          </a>
-          <p className="mt-1 text-[11px] text-faint">
-            {result.slots} vagas · {result.members} membros · gerado em {new Date(result.generated_at).toLocaleString("pt-BR")}
-          </p>
-        </div>
-      ) : (
-        <div className="flex flex-col items-center gap-2 py-6 text-center">
-          <Unlock size={22} className="text-faint" />
-          <p className="text-[13px]">Gere o PDF e o PNG do período inteiro.</p>
-          <p className="text-xs text-muted">Tudo é montado a partir da escala atual no banco.</p>
-        </div>
-      )}
-    </DialogShell>
   );
 }

@@ -4,14 +4,11 @@ import {
   Check,
   ChevronRight,
   CircleAlert,
-  Link2,
   Plus,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useBootstrap, useSchedule } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
 import { useDraftGuard } from "../../app/draft-guard";
@@ -25,11 +22,12 @@ import {
   Field,
   Input,
   Select,
+  SheetShell,
   Switch,
   useToast,
 } from "../../components/ui";
 import { api } from "../../lib/api";
-import { cn, formatDate, isoDate, rangeDays, weekdayName } from "../../lib/utils";
+import { cn, formatDate, isoDate, plural, rangeDays, useMediaQuery, weekdayName } from "../../lib/utils";
 import type { ScheduleEvent } from "../../types";
 
 const WEEKDAY_SHORT = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
@@ -84,13 +82,13 @@ export function PeriodPage() {
   const { data: schedule } = useSchedule(periodId);
   const queryClient = useQueryClient();
   const toast = useToast();
-  const navigate = useNavigate();
   const { setDraft } = useDraftGuard();
 
   const period = schedule?.period ?? null;
   const events = useMemo(() => schedule?.events ?? [], [schedule?.events]);
   const templates = bootstrap?.templates ?? [];
   const roles = bootstrap?.roles ?? [];
+  const desktop = useMediaQuery("(min-width: 1024px)");
 
   const [label, setLabel] = useState("");
   const [mode, setMode] = useState<"duration" | "range">("range");
@@ -103,15 +101,15 @@ export function PeriodPage() {
   const [continuity, setContinuity] = useState<"low" | "medium" | "high">("medium");
   const [selected, setSelected] = useState<string | null>(null);
   const [saved, setSaved] = useState("");
+  const [extraOpen, setExtraOpen] = useState(false);
   const [newDate, setNewDate] = useState("");
   const [newTemplate, setNewTemplate] = useState<number | "">("");
   const [newNoTemplate, setNewNoTemplate] = useState(false);
   const [newName, setNewName] = useState("");
-  const [newWeekday, setNewWeekday] = useState<number | "">("");
-  const [newWeekdayTemplate, setNewWeekdayTemplate] = useState<number | "">("");
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmPublished, setConfirmPublished] = useState(false);
+  const [removeKeptOpen, setRemoveKeptOpen] = useState(false);
   const [demandDraft, setDemandDraft] = useState<Record<number, { min: number; max: number }>>({});
   const initialized = useRef<number | null>(null);
   const saveRef = useRef<() => Promise<boolean>>(async () => false);
@@ -206,19 +204,12 @@ export function PeriodPage() {
     const create = [...desired.keys()].filter((day) => !existing.has(day));
     const remove = events.filter((event) => !desired.has(event.date) && !isProtected(event));
     const keep = events.filter((event) => !desired.has(event.date) && isProtected(event));
-    const update = [...desired.entries()].filter(([day, target]) => {
-      const event = existing.get(day);
-      if (!event) return false;
-      return (
-        event.template_id !== target.template_id || (event.name ?? null) !== target.name
-      );
-    });
-    return { desired, existing, create, remove, keep, update };
+    return { desired, existing, create, remove, keep };
   }, [start, effectiveEnd, recurrence, extras, events]);
 
   const dates = useMemo(
-    () => [...preview.desired.keys()].sort(),
-    [preview.desired],
+    () => [...new Set([...preview.desired.keys(), ...preview.keep.map((event) => event.date)])].sort(),
+    [preview.desired, preview.keep],
   );
 
   const problems: string[] = [];
@@ -238,7 +229,6 @@ export function PeriodPage() {
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
     queryClient.invalidateQueries({ queryKey: ["schedule"] });
-    queryClient.invalidateQueries({ queryKey: ["period"] });
   };
 
   const saveMutation = useMutation({
@@ -316,17 +306,18 @@ export function PeriodPage() {
         }
       }
     },
-    onSuccess: () => {
-      invalidate();
-      toast.push({ title: "Papéis atualizados", tone: "success" });
+    onSuccess: async () => {
+      await invalidate();
+      toast.push({ title: "Vagas atualizadas", tone: "success" });
     },
     onError: (error: Error) =>
-      toast.push({ title: "Falha ao salvar papéis", description: error.message, tone: "error" }),
+      toast.push({ title: "Não foi possível atualizar", description: error.message, tone: "error" }),
   });
 
   const deletePeriodMutation = useMutation({
     mutationFn: () => api.deletePeriod(periodId as number),
     onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ["schedule", periodId] });
       setPeriodId(null);
       initialized.current = null;
       invalidate();
@@ -335,6 +326,18 @@ export function PeriodPage() {
     },
     onError: (error: Error) =>
       toast.push({ title: "Não foi possível excluir", description: error.message, tone: "error" }),
+  });
+
+  const deleteEventMutation = useMutation({
+    mutationFn: (eventId: number) => api.deleteEvent(eventId),
+    onSuccess: async () => {
+      setRemoveKeptOpen(false);
+      setSelected(null);
+      await invalidate();
+      toast.push({ title: "Data removida", tone: "success" });
+    },
+    onError: (error: Error) =>
+      toast.push({ title: "Não foi possível remover", description: error.message, tone: "error" }),
   });
 
   const createMutation = useMutation({
@@ -353,6 +356,7 @@ export function PeriodPage() {
 
   const selectedEvent = selected ? preview.existing.get(selected) ?? null : null;
   const selectedTarget = selected ? preview.desired.get(selected) ?? null : null;
+  const selectedWeekday = selected ? weekdayIndex(selected) : null;
 
   useEffect(() => {
     if (!selectedEvent) {
@@ -380,14 +384,15 @@ export function PeriodPage() {
       toast.push({ title: "Dê um nome para a data", tone: "error" });
       return;
     }
-    setExtras((current) => {
-      const next = current.filter((extra) => extra.date !== newDate);
-      return [...next, { date: newDate, template_id: templateId, name }];
-    });
+    setExtras((current) => [
+      ...current.filter((extra) => extra.date !== newDate),
+      { date: newDate, template_id: templateId, name },
+    ]);
     setSelected(newDate);
     setNewDate("");
     setNewName("");
     setNewNoTemplate(false);
+    setExtraOpen(false);
   };
 
   const removeSelected = () => {
@@ -398,18 +403,56 @@ export function PeriodPage() {
       setSelected(null);
       return;
     }
+    if (selectedEvent?.origin === "kept") {
+      setRemoveKeptOpen(true);
+      return;
+    }
     const weekday = weekdayIndex(selected);
     setRecurrence((current) => {
       const next = { ...current };
       delete next[weekday];
       return next;
     });
+    setSelected(null);
   };
 
-  const selectedWeekday = selected ? weekdayIndex(selected) : null;
-  const selectedFromRecurrence = Boolean(
-    selectedWeekday !== null && recurrence[selectedWeekday] !== undefined,
-  );
+  const toggleWeekday = (weekday: number) => {
+    setRecurrence((current) => {
+      if (current[weekday]) {
+        const next = { ...current };
+        delete next[weekday];
+        return next;
+      }
+      const label = weekdayName(weekday).toLowerCase();
+      const match =
+        templates.find((item) => item.name.toLowerCase().includes(label)) ??
+        templates.find((item) => item.name.toLowerCase() === label.slice(0, 3)) ??
+        templates[0];
+      return match ? { ...current, [weekday]: match.id } : current;
+    });
+  };
+
+  const markUsualWeekdays = () => {
+    const sunday = templates.find((item) => item.name.toLowerCase().includes("domingo"));
+    const wednesday = templates.find((item) => item.name.toLowerCase().includes("quarta"));
+    const first = wednesday ?? templates[0];
+    const second = sunday ?? templates[1] ?? templates[0];
+    if (!first) return;
+    const next: Record<number, number> = { 2: first.id };
+    if (second) next[6] = second.id;
+    setRecurrence(next);
+  };
+
+  const selectedName = (day: string) => {
+    const target = preview.desired.get(day);
+    const event = preview.existing.get(day);
+    return (
+      target?.name ??
+      event?.name ??
+      templates.find((item) => item.id === (target?.template_id ?? event?.template_id))?.name ??
+      "Sem modelo"
+    );
+  };
 
   if (loadingBootstrap) {
     return <div className="p-6 text-xs text-muted">Carregando…</div>;
@@ -420,20 +463,22 @@ export function PeriodPage() {
       <div>
         <PageHeader
           title="Período"
-          subtitle="Defina o intervalo, os dias da semana e as datas avulsas. A escala sai daqui."
           actions={
-            <Button variant="primary" onClick={() => setCreateOpen(true)}>
+            <Button variant="primary" onClick={() => setCreateOpen(true)} disabled={!desktop}>
               <Plus size={15} /> Novo período
             </Button>
           }
         />
+        {!desktop ? (
+          <div className="border-b border-warning/20 bg-warning/5 px-4 py-1.5 text-xs text-warning">
+            Modo leitura no celular. Abra no desktop para criar um período.
+          </div>
+        ) : null}
         <div className="px-4 py-16 text-center">
-          <Sparkles size={26} className="mx-auto text-faint" />
+          <CalendarPlus size={26} className="mx-auto text-faint" />
           <p className="mt-3 text-sm font-medium">Nenhum período selecionado</p>
-          <p className="mt-1 text-xs text-muted">
-            Um período é o intervalo de cultos que você vai montar, publicar e exportar.
-          </p>
-          <Button variant="primary" className="mt-4" onClick={() => setCreateOpen(true)}>
+          <p className="mt-1 text-xs text-muted">Crie um período para montar a escala.</p>
+          <Button variant="primary" className="mt-4" onClick={() => setCreateOpen(true)} disabled={!desktop}>
             Criar período
           </Button>
         </div>
@@ -447,37 +492,28 @@ export function PeriodPage() {
     );
   }
 
+  const createCount = preview.create.length;
+  const removeCount = preview.remove.length;
+
   return (
     <div className="pb-10">
       <PageHeader
         title="Período"
-        subtitle="O intervalo e as datas que alimentam a escala. O que você vê à esquerda é o rascunho; nada é gravado até Salvar."
         meta={
           <>
-            <span className="num">
-              {formatDate(start)} a {formatDate(effectiveEnd)}
-            </span>
-            <span>·</span>
-            <span>
-              {dates.length} datas
-              {preview.create.length > 0 ? ` · ${preview.create.length} a criar` : ""}
-              {preview.remove.length > 0 ? ` · ${preview.remove.length} a remover` : ""}
-            </span>
-            <Badge tone={period.status === "published" ? "success" : "neutral"}>
-              {period.status === "published" ? "Publicado" : "Rascunho"}
-            </Badge>
+            <span>{dates.length} datas</span>
             {dirty ? <Badge tone="warning">Não salvo</Badge> : null}
           </>
         }
         actions={
           <>
-            <Button variant="secondary" onClick={() => setCreateOpen(true)}>
+            <Button variant="ghost" onClick={() => setCreateOpen(true)} disabled={!desktop}>
               <Plus size={14} /> Novo
             </Button>
             <Button
               variant="primary"
               onClick={requestSave}
-              disabled={saveMutation.isPending || !dirty}
+              disabled={!desktop || saveMutation.isPending || !dirty}
             >
               <Check size={14} /> {saveMutation.isPending ? "Salvando…" : "Salvar"}
             </Button>
@@ -488,423 +524,110 @@ export function PeriodPage() {
       {period.status === "published" ? (
         <div className="flex items-center gap-2 border-b border-warning/25 bg-warning/5 px-4 py-2 text-xs text-warning lg:px-6">
           <CircleAlert size={14} />
-          Período publicado. Salvar alterações atualiza o documento e a cadeia de histórico.
+          Publicado. Salvar atualiza o documento publicado.
         </div>
       ) : null}
 
-      <div className="grid items-start gap-4 px-4 py-4 xl:grid-cols-[minmax(0,1fr)_360px] lg:px-6">
-        <div className="flex min-w-0 flex-col gap-4">
-          <section className="panel">
-            <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-              <h2 className="text-[13px] font-semibold">Intervalo</h2>
-              <div className="flex gap-1" role="group" aria-label="Modo de criação">
-                {(
-                  [
-                    ["duration", "Por duração"],
-                    ["range", "Ponto a ponto"],
-                  ] as const
-                ).map(([value, text]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={mode === value}
-                    onClick={() => setMode(value)}
-                    className={cn(
-                      "h-7 rounded-[4px] border px-2 text-[11px] transition-colors",
-                      mode === value
-                        ? "border-accent/50 bg-accent/10 text-accent"
-                        : "border-line text-muted hover:text-ink",
-                    )}
-                  >
-                    {text}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="grid gap-3 p-4 sm:grid-cols-2">
-              <Field label="Rótulo" className="sm:col-span-2">
-                <Input
-                  value={label}
-                  onChange={(event) => setLabel(event.target.value)}
-                  placeholder="Dezembro 2026"
-                />
-              </Field>
-              <Field label="Início">
-                <DatePicker
-                  value={start}
-                  onChange={(value) => {
-                    setStart(value);
-                    if (mode === "range" && end && value && end < value) setEnd(addDaysIso(value, 30));
-                  }}
-                />
-              </Field>
-              {mode === "range" ? (
-                <Field label="Fim" hint={start && effectiveEnd ? `${rangeDays(start, effectiveEnd).length} dias` : undefined}>
-                  <DatePicker value={end} onChange={setEnd} min={start || undefined} />
-                </Field>
-              ) : (
-                <Field label="Dias após o início" hint={start ? `termina em ${formatDate(effectiveEnd)}` : undefined}>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={180}
-                    value={duration}
-                    onChange={(event) => setDuration(Math.max(1, Number(event.target.value)))}
-                  />
-                </Field>
-              )}
-            </div>
-          </section>
-
-          <section className="panel overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-              <div>
-                <h2 className="text-[13px] font-semibold">Datas do período</h2>
-                <p className="mt-0.5 text-[11px] text-faint">
-                  Clique em uma data para editar à direita.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-[11px]">
-                {preview.create.length > 0 ? (
-                  <Badge tone="success">{preview.create.length} a criar</Badge>
-                ) : null}
-                {preview.remove.length > 0 ? (
-                  <Badge tone="danger">{preview.remove.length} a remover</Badge>
-                ) : null}
-                {preview.keep.length > 0 ? (
-                  <Badge tone="warning">{preview.keep.length} mantidas</Badge>
-                ) : null}
-              </div>
-            </div>
-            {dates.length === 0 ? (
-              <div className="px-4 py-12 text-center">
-                <CalendarPlus size={24} className="mx-auto text-faint" />
-                <p className="mt-3 text-sm font-medium">Nenhuma data</p>
-                <p className="mt-1 text-xs text-muted">
-                  Adicione um dia da semana ou uma data avulsa no painel à direita.
-                </p>
-              </div>
-            ) : (
-              <div>
-                {Object.entries(
-                  dates.reduce<Record<string, string[]>>((groups, day) => {
-                    groups[monthKey(day)] = [...(groups[monthKey(day)] ?? []), day];
-                    return groups;
-                  }, {}),
-                ).map(([month, days]) => (
-                  <div key={month}>
-                    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-sunken px-4 py-1.5 text-[11px] text-faint">
-                      <span>{monthHeading(days[0]).replace(/^./, (char) => char.toUpperCase())}</span>
-                      <span>{days.length} datas</span>
-                    </div>
-                    <div className="divide-y divide-line">
-                      {days.map((day) => {
-                        const target = preview.desired.get(day)!;
-                        const event = preview.existing.get(day);
-                        const isNew = !event;
-                        const name =
-                          target.name ??
-                          templates.find((item) => item.id === target.template_id)?.name ??
-                          "Sem modelo";
-                        return (
-                          <button
-                            key={day}
-                            type="button"
-                            onClick={() => setSelected(day)}
-                            aria-pressed={selected === day}
-                            className={cn(
-                              "flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-raised/40",
-                              selected === day && "bg-raised/70",
-                              target.origin === "extra" && "border-l-2 border-l-info",
-                            )}
-                          >
-                            <span className="num w-[86px] shrink-0 text-[12px]">
-                              {WEEKDAY_SHORT[weekdayIndex(day)].replace(/^./, (c) => c.toUpperCase())} ·{" "}
-                              {formatDate(day).slice(0, 5)}
-                            </span>
-                            <span className="min-w-0 flex-1 truncate text-[13px]">{name}</span>
-                            <span className="flex shrink-0 items-center gap-1">
-                              {target.origin === "extra" ? <Badge tone="info">avulsa</Badge> : null}
-                              {isNew ? <Badge tone="success">nova</Badge> : null}
-                              {event?.origin === "kept" ? <Badge tone="warning">mantida</Badge> : null}
-                              {event && event.origin !== "kept" && !isNew ? (
-                                <span className="text-[11px] text-faint">
-                                  {event.slots.filter((slot) => slot.member_id).length}/
-                                  {event.slots.length}
-                                </span>
-                              ) : null}
-                              <ChevronRight size={13} className="text-faint" />
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="panel">
-            <details>
-              <summary className="flex cursor-pointer items-center justify-between px-4 py-2.5 text-[13px] font-semibold">
-                Ajustes do solver
-                <span className="text-[11px] font-normal text-faint">2 regras</span>
-              </summary>
-              <div className="flex flex-col gap-3 border-t border-line p-4">
-                <p className="text-xs text-muted">
-                  Cada membro tem um limite próprio de escalas a cada 30 dias, definido na{" "}
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline"
-                    onClick={() => navigate("/equipe")}
-                  >
-                    <Link2 size={11} /> Equipe
-                  </button>
-                  .
-                </p>
-                <Switch
-                  checked={fullParticipation}
-                  onCheckedChange={setFullParticipation}
-                  label="Todos servem pelo menos uma vez no período"
-                />
-                <Switch
-                  checked={continuity !== "low"}
-                  onCheckedChange={(checked) => setContinuity(checked ? "medium" : "low")}
-                  label="Evitar a mesma pessoa em cultos seguidos"
-                />
-              </div>
-            </details>
-          </section>
+      {!desktop ? (
+        <div className="border-b border-warning/20 bg-warning/5 px-4 py-1.5 text-xs text-warning">
+          Modo leitura no celular. Abra no desktop para editar o período.
         </div>
+      ) : null}
 
-        <div className="flex flex-col gap-4 xl:sticky xl:top-4">
-          <section className="panel">
-            <div className="border-b border-line px-4 py-2.5">
-              <h2 className="text-[13px] font-semibold">Nova data</h2>
-            </div>
-            <div className="flex flex-col gap-3 p-4">
-              <Field label="Data">
-                <DatePicker value={newDate} onChange={setNewDate} min={start} max={effectiveEnd} />
+      <div className="flex w-full max-w-3xl flex-col gap-4 px-4 py-4 lg:px-6">
+        <fieldset disabled={!desktop} className="contents">
+        <section className="panel">
+          <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+            <h2 className="text-[13px] font-semibold">Intervalo</h2>
+            <Select
+              aria-label="Modo de intervalo"
+              className="h-7 w-[132px] text-[11px]"
+              value={mode}
+              onChange={(event) => setMode(event.target.value as "duration" | "range")}
+            >
+              <option value="range">Ponto a ponto</option>
+              <option value="duration">Por duração</option>
+            </Select>
+          </div>
+          <div className="grid gap-3 p-4 sm:grid-cols-2">
+            <Field label="Rótulo" className="sm:col-span-2">
+              <Input
+                value={label}
+                onChange={(event) => setLabel(event.target.value)}
+                placeholder="Dezembro 2026"
+              />
+            </Field>
+            <Field label="Início">
+              <DatePicker
+                value={start}
+                onChange={(value) => {
+                  setStart(value);
+                  if (mode === "range" && end && value && end < value) setEnd(addDaysIso(value, 30));
+                }}
+              />
+            </Field>
+            {mode === "range" ? (
+              <Field
+                label="Fim"
+                hint={start && effectiveEnd ? `${rangeDays(start, effectiveEnd).length} dias` : undefined}
+              >
+                <DatePicker value={end} onChange={setEnd} min={start || undefined} />
               </Field>
-              <label className="flex items-center gap-2 text-[12px] text-muted">
-                <input
-                  type="checkbox"
-                  checked={newNoTemplate}
-                  onChange={(event) => setNewNoTemplate(event.target.checked)}
-                  className="h-3.5 w-3.5 accent-[var(--color-accent)]"
-                />
-                Sem modelo
-              </label>
-              {newNoTemplate ? (
-                <Field label="Nome do culto">
-                  <Input
-                    value={newName}
-                    onChange={(event) => setNewName(event.target.value)}
-                    placeholder="Vigília, ensaio, culto especial"
-                  />
-                </Field>
-              ) : (
-                <Field label="Modelo">
-                  <Select
-                    value={newTemplate === "" ? (templates[0]?.id ?? "") : newTemplate}
-                    onChange={(event) => setNewTemplate(Number(event.target.value))}
-                  >
-                    {templates.map((template) => (
-                      <option key={template.id} value={template.id}>
-                        {template.name}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-              )}
-              <Button variant="secondary" onClick={addExtra} disabled={!newDate}>
-                <Plus size={14} /> Adicionar data
-              </Button>
-            </div>
-          </section>
-
-          <section className="panel">
-            <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-              <h2 className="text-[13px] font-semibold">
-                {selected ? formatDate(selected) : "Data selecionada"}
-              </h2>
-              {selected ? (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  aria-label="Remover data do rascunho"
-                  onClick={removeSelected}
-                >
-                  <Trash2 size={14} />
-                </Button>
-              ) : null}
-            </div>
-            {!selected || !selectedTarget ? (
-              <p className="px-4 py-6 text-xs text-muted">
-                Escolha uma data na lista para trocar o modelo, nomear ou ajustar os papéis.
-              </p>
             ) : (
-              <div className="flex flex-col gap-3 p-4">
-                <p className="text-[11px] text-faint">
-                  {selectedFromRecurrence
-                    ? `Vem da recorrência de ${weekdayName(selectedWeekday ?? 0).toLowerCase()}. Trocar o modelo muda todas as ${weekdayName(selectedWeekday ?? 0).toLowerCase()}s.`
-                    : "Data avulsa: só esta data."}
-                </p>
-                {selectedTarget.template_id === null ? (
-                  <Field label="Nome do culto">
-                    <Input
-                      value={
-                        extras.find((extra) => extra.date === selected)?.name ??
-                        selectedEvent?.name ??
-                        ""
-                      }
-                      onChange={(event) =>
-                        setExtras((current) =>
-                          current.map((extra) =>
-                            extra.date === selected ? { ...extra, name: event.target.value } : extra,
-                          ),
-                        )
-                      }
-                      placeholder="Vigília, ensaio"
-                    />
-                  </Field>
-                ) : (
-                  <Field label="Modelo">
-                    <Select
-                      value={selectedTarget.template_id}
-                      onChange={(event) => {
-                        const templateId = Number(event.target.value);
-                        if (selectedFromRecurrence && selectedWeekday !== null) {
-                          setRecurrence((current) => ({ ...current, [selectedWeekday]: templateId }));
-                          return;
-                        }
-                        setExtras((current) =>
-                          current.map((extra) =>
-                            extra.date === selected
-                              ? { ...extra, template_id: templateId, name: "" }
-                              : extra,
-                          ),
-                        );
-                      }}
-                    >
-                      {templates.map((template) => (
-                        <option key={template.id} value={template.id}>
-                          {template.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                )}
-                {selectedTarget.origin === "extra" ? (
-                  <label className="flex items-center gap-2 text-[12px] text-muted">
-                    <input
-                      type="checkbox"
-                      checked={selectedTarget.template_id === null}
-                      onChange={(event) => {
-                        const noTemplate = event.target.checked;
-                        setExtras((current) =>
-                          current.map((extra) =>
-                            extra.date === selected
-                              ? {
-                                  ...extra,
-                                  template_id: noTemplate
-                                    ? null
-                                    : (templates[0]?.id ?? null),
-                                  name: noTemplate ? extra.name : "",
-                                }
-                              : extra,
-                          ),
-                        );
-                      }}
-                      className="h-3.5 w-3.5 accent-[var(--color-accent)]"
-                    />
-                    Sem modelo
-                  </label>
-                ) : null}
-
-                <div className="border-t border-line pt-3">
-                  <p className="mb-2 text-[11px] text-faint">
-                    Papéis nesta data
-                    {!selectedEvent ? " (salve o período para editar)" : ""}
-                  </p>
-                  <div className="flex flex-col gap-1.5">
-                    {roles.map((role) => {
-                      const base = templates
-                        .find((item) => item.id === selectedTarget.template_id)
-                        ?.rules.find((rule) => rule.role_id === role.id);
-                      const draft = demandDraft[role.id] ?? {
-                        min: base?.min_qty ?? 0,
-                        max: base?.max_qty ?? 0,
-                      };
-                      return (
-                        <div key={role.id} className="grid grid-cols-[1fr_56px_56px] items-center gap-2">
-                          <span className="truncate text-[12px]">{role.name}</span>
-                          <Input
-                            aria-label={`Mínimo de ${role.name}`}
-                            type="number"
-                            min={0}
-                            disabled={!selectedEvent}
-                            className="num h-7 text-[12px]"
-                            value={draft.min}
-                            onChange={(event) =>
-                              setDemandDraft((current) => ({
-                                ...current,
-                                [role.id]: { ...draft, min: Number(event.target.value) },
-                              }))
-                            }
-                          />
-                          <Input
-                            aria-label={`Máximo de ${role.name}`}
-                            type="number"
-                            min={0}
-                            disabled={!selectedEvent}
-                            className="num h-7 text-[12px]"
-                            value={draft.max}
-                            onChange={(event) =>
-                              setDemandDraft((current) => ({
-                                ...current,
-                                [role.id]: { ...draft, max: Number(event.target.value) },
-                              }))
-                            }
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {selectedEvent ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="mt-2"
-                      disabled={demandMutation.isPending}
-                      onClick={() => demandMutation.mutate(selectedEvent)}
-                    >
-                      <Check size={13} /> Salvar papéis
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
+              <Field label="Dias após o início" hint={start ? `termina em ${formatDate(effectiveEnd)}` : undefined}>
+                <Input
+                  type="number"
+                  min={1}
+                  max={180}
+                  value={duration}
+                  onChange={(event) => setDuration(Math.max(1, Number(event.target.value)))}
+                />
+              </Field>
             )}
-          </section>
+          </div>
+        </section>
 
-          <section className="panel">
-            <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+        <section className="panel">
+          <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+            <div>
               <h2 className="text-[13px] font-semibold">Recorrência semanal</h2>
-              <span className="text-[11px] text-faint">{Object.keys(recurrence).length} dias</span>
+              <p className="mt-0.5 text-[11px] text-faint">As datas abaixo saem daqui.</p>
             </div>
-            <div className="flex flex-col gap-2 p-4">
-              {Object.keys(recurrence).length === 0 ? (
-                <p className="text-xs text-muted">
-                  Nada marcado. Um período novo começa vazio: escolha os dias que se repetem.
-                </p>
-              ) : null}
+
+          </div>
+          <div className="flex flex-wrap gap-1.5 border-b border-line p-4">
+            {WEEKDAY_SHORT.map((short, weekday) => {
+              const active = Boolean(recurrence[weekday]);
+              return (
+                <button
+                  key={short}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleWeekday(weekday)}
+                  className={cn(
+                    "h-8 rounded-[6px] border px-3 text-[12px] capitalize transition-colors",
+                    active
+                      ? "border-accent/50 bg-accent/10 text-accent"
+                      : "border-line text-muted hover:border-line-strong hover:text-ink",
+                  )}
+                >
+                  {weekdayName(weekday).toLowerCase()}
+                </button>
+              );
+            })}
+          </div>
+          {Object.keys(recurrence).length === 0 ? (
+            <p className="px-4 py-3 text-[11px] text-faint">
+              Nenhum dia marcado. Sem dia da semana, a lista fica vazia mesmo com o intervalo definido.
+            </p>
+          ) : (
+            <div className="divide-y divide-line">
               {Object.entries(recurrence)
                 .map(([key, value]) => ({ weekday: Number(key), templateId: value }))
                 .sort((a, b) => a.weekday - b.weekday)
                 .map((row) => (
-                  <div key={row.weekday} className="flex items-center gap-2">
-                    <span className="w-[76px] text-[12px]">{weekdayName(row.weekday)}</span>
+                  <div key={row.weekday} className="flex items-center gap-2 px-4 py-2">
+                    <span className="w-[84px] text-[12px]">{weekdayName(row.weekday)}</span>
                     <Select
                       aria-label={`Modelo de ${weekdayName(row.weekday)}`}
                       className="h-7 flex-1 text-xs"
@@ -926,84 +649,360 @@ export function PeriodPage() {
                       size="icon"
                       variant="ghost"
                       aria-label={`Remover ${weekdayName(row.weekday)}`}
-                      onClick={() =>
-                        setRecurrence((current) => {
-                          const next = { ...current };
-                          delete next[row.weekday];
-                          return next;
-                        })
-                      }
+                      onClick={() => toggleWeekday(row.weekday)}
                     >
                       <X size={14} />
                     </Button>
                   </div>
                 ))}
-              <div className="mt-1 flex items-end gap-2 border-t border-line pt-3">
-                <Select
-                  aria-label="Dia da semana"
-                  className="h-8 text-xs"
-                  value={newWeekday}
-                  onChange={(event) => setNewWeekday(Number(event.target.value))}
-                >
-                  <option value="">Dia…</option>
-                  {[0, 1, 2, 3, 4, 5, 6]
-                    .filter((day) => recurrence[day] === undefined)
-                    .map((day) => (
-                      <option key={day} value={day}>
-                        {weekdayName(day)}
-                      </option>
-                    ))}
-                </Select>
-                <Select
-                  aria-label="Modelo do dia"
-                  className="h-8 flex-1 text-xs"
-                  value={newWeekdayTemplate === "" ? (templates[0]?.id ?? "") : newWeekdayTemplate}
-                  onChange={(event) => setNewWeekdayTemplate(Number(event.target.value))}
-                >
-                  {templates.map((template) => (
-                    <option key={template.id} value={template.id}>
-                      {template.name}
-                    </option>
-                  ))}
-                </Select>
-                <Button
-                  size="icon"
-                  variant="secondary"
-                  aria-label="Adicionar dia da semana"
-                  disabled={newWeekday === ""}
-                  onClick={() => {
-                    if (newWeekday === "") return;
-                    setRecurrence((current) => ({
-                      ...current,
-                      [Number(newWeekday)]:
-                        newWeekdayTemplate === ""
-                          ? (templates[0]?.id ?? 0)
-                          : Number(newWeekdayTemplate),
-                    }));
-                    setNewWeekday("");
-                  }}
-                >
-                  <Plus size={14} />
+            </div>
+          )}
+        </section>
+        </fieldset>
+
+        <section className="panel overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+            <div>
+              <h2 className="text-[13px] font-semibold">Datas do período</h2>
+              <p className="mt-0.5 text-[11px] text-faint">
+                {dates.length === 0
+                  ? "Nenhuma data"
+                  : createCount > 0
+                    ? `${createCount} a criar`
+                    : "Tudo criado"}
+                {removeCount > 0 ? ` · ${removeCount} a remover` : ""}
+                {preview.keep.length > 0 ? ` · ${preview.keep.length} mantida(s)` : ""}
+              </p>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!desktop}
+              onClick={() => setExtraOpen((current) => !current)}
+            >
+              <Plus size={13} /> Data avulsa
+            </Button>
+          </div>
+
+          {extraOpen ? (
+            <div className="grid gap-3 border-b border-line bg-sunken/60 p-4 sm:grid-cols-2">
+              <Field label="Data">
+                <DatePicker value={newDate} onChange={setNewDate} min={start} max={effectiveEnd} />
+              </Field>
+              <div className="flex flex-col justify-end gap-2">
+                <label className="flex items-center gap-2 text-[12px] text-muted">
+                  <input
+                    type="checkbox"
+                    checked={newNoTemplate}
+                    onChange={(event) => setNewNoTemplate(event.target.checked)}
+                    className="h-3.5 w-3.5 accent-[var(--color-accent)]"
+                  />
+                  Sem modelo
+                </label>
+                <Button variant="primary" size="sm" onClick={addExtra} disabled={!newDate}>
+                  <Plus size={13} /> Adicionar
                 </Button>
               </div>
+              {newNoTemplate ? (
+                <Field label="Nome do culto" className="sm:col-span-2">
+                  <Input
+                    value={newName}
+                    onChange={(event) => setNewName(event.target.value)}
+                    placeholder="Vigília, ensaio, culto especial"
+                  />
+                </Field>
+              ) : (
+                <Field label="Modelo" className="sm:col-span-2">
+                  <Select
+                    value={newTemplate === "" ? (templates[0]?.id ?? "") : newTemplate}
+                    onChange={(event) => setNewTemplate(Number(event.target.value))}
+                  >
+                    {templates.map((template) => (
+                      <option key={template.id} value={template.id}>
+                        {template.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
             </div>
-          </section>
+          ) : null}
 
-          <section className="panel border-danger/20">
-            <div className="border-b border-line px-4 py-2.5">
-              <h2 className="text-[13px] font-semibold text-danger">Zona de risco</h2>
-            </div>
-            <div className="p-4">
-              <p className="text-xs text-muted">
-                Excluir apaga as datas e a escala. Despublique antes se o período estiver publicado.
+          {dates.length === 0 ? (
+            <div className="px-4 py-10 text-center">
+              <CalendarPlus size={22} className="mx-auto text-faint" />
+              <p className="mt-3 text-sm font-medium">Nenhuma data ainda</p>
+              <p className="mx-auto mt-1 max-w-sm text-xs text-muted">
+                Marque um dia da semana acima. As datas aparecem aqui na hora, antes de salvar.
               </p>
-              <Button variant="danger" className="mt-3" onClick={() => setDeleteOpen(true)}>
-                <Trash2 size={14} /> Excluir período
+              <Button variant="secondary" className="mt-3" onClick={markUsualWeekdays}>
+                Marcar quarta e domingo
               </Button>
             </div>
-          </section>
-        </div>
+          ) : (
+            <div>
+              {Object.entries(
+                dates.reduce<Record<string, string[]>>((groups, day) => {
+                  groups[monthKey(day)] = [...(groups[monthKey(day)] ?? []), day];
+                  return groups;
+                }, {}),
+              ).map(([month, days]) => (
+                <div key={month}>
+                  <div className="flex items-center justify-between border-b border-line bg-sunken px-4 py-1.5 text-[11px] text-faint">
+                    <span>{monthHeading(days[0]).replace(/^./, (char) => char.toUpperCase())}</span>
+                    <span>{plural(days.length, "data", "datas")}</span>
+                  </div>
+                  <div className="divide-y divide-line">
+                    {days.map((day) => {
+                      const target = preview.desired.get(day);
+                      const event = preview.existing.get(day);
+                      const kept = !target && event?.origin === "kept";
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          onClick={() => setSelected(day)}
+                          aria-pressed={selected === day}
+                          className={cn(
+                            "flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-raised/40",
+                            selected === day && "bg-raised/70",
+                            (target?.origin === "extra" || kept) && "border-l-2 border-l-info",
+                          )}
+                        >
+                          <span className="num w-[104px] shrink-0 text-[12px]">
+                            {WEEKDAY_SHORT[weekdayIndex(day)].replace(/^./, (c) => c.toUpperCase())} ·{" "}
+                            {formatDate(day).slice(0, 5)}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-[13px]">{selectedName(day)}</span>
+                          <span className="flex shrink-0 items-center gap-1.5">
+                            {target?.origin === "extra" ? <Badge tone="info">avulsa</Badge> : null}
+                            {kept ? <Badge tone="warning">mantida</Badge> : null}
+                            {!event ? <Badge tone="success">nova</Badge> : null}
+                            <ChevronRight size={13} className="text-faint" />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <details className="panel">
+          <summary className="cursor-pointer px-4 py-2.5 text-[13px] font-semibold">
+            Ajustes do solver
+          </summary>
+          <div className="flex flex-col gap-3 border-t border-line p-4">
+            <Switch
+              checked={fullParticipation}
+              onCheckedChange={setFullParticipation}
+              label="Todos servem pelo menos uma vez no período"
+            />
+            <Field
+              label="Continuidade"
+              hint="Quanto o solver evita repetir a mesma pessoa em cultos seguidos."
+            >
+              <Select
+                value={continuity}
+                onChange={(event) => setContinuity(event.target.value as "low" | "medium" | "high")}
+              >
+                <option value="low">Baixa</option>
+                <option value="medium">Média</option>
+                <option value="high">Alta</option>
+              </Select>
+            </Field>
+            <p className="text-[11px] text-faint">
+              Cada pessoa tem um limite próprio de escalas a cada 30 dias, definido na Equipe.
+            </p>
+          </div>
+        </details>
+
+        <details className="panel border-danger/20">
+          <summary className="cursor-pointer px-4 py-2.5 text-[13px] font-semibold text-danger">
+            Zona de risco
+          </summary>
+          <div className="border-t border-line p-4">
+            <p className="text-xs text-muted">
+              Excluir apaga as datas e a escala deste período. Despublique antes se estiver publicado.
+            </p>
+            <Button variant="danger" className="mt-3" onClick={() => setDeleteOpen(true)}>
+              <Trash2 size={14} /> Excluir período
+            </Button>
+          </div>
+        </details>
       </div>
+
+      <SheetShell
+        open={selected !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelected(null);
+        }}
+        title={selected ? `${WEEKDAY_SHORT[weekdayIndex(selected)].replace(/^./, (c) => c.toUpperCase())} · ${formatDate(selected)}` : ""}
+        description={
+          selectedTarget
+            ? selectedTarget.origin === "extra"
+              ? "Data avulsa, só neste dia."
+              : "Vem da recorrência semanal."
+            : selectedEvent?.origin === "kept"
+              ? "Mantida por pino ou troca manual."
+              : undefined
+        }
+      >
+        {!selected || (!selectedTarget && !selectedEvent) ? (
+          <p className="text-xs text-muted">Data fora da prévia.</p>
+        ) : (
+          <fieldset disabled={!desktop} className="contents">
+          <div className="flex flex-col gap-4">
+            {selectedTarget ? (
+              <>
+                {selectedTarget.origin === "recurrence" ? (
+                  <Field
+                    label="Modelo"
+                    hint={`Trocar aqui muda todas as ${weekdayName(selectedWeekday ?? 0).toLowerCase()}s.`}
+                  >
+                    <Select
+                      value={selectedTarget.template_id ?? ""}
+                      onChange={(event) =>
+                        setRecurrence((current) => ({
+                          ...current,
+                          [selectedWeekday ?? 0]: Number(event.target.value),
+                        }))
+                      }
+                    >
+                      {templates.map((template) => (
+                        <option key={template.id} value={template.id}>
+                          {template.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                ) : (
+                  <>
+                    <Field label="Nome do culto">
+                      <Input
+                        value={extras.find((extra) => extra.date === selected)?.name ?? ""}
+                        onChange={(event) =>
+                          setExtras((current) =>
+                            current.map((extra) =>
+                              extra.date === selected ? { ...extra, name: event.target.value } : extra,
+                            ),
+                          )
+                        }
+                        placeholder="Vigília, ensaio, culto especial"
+                      />
+                    </Field>
+                    <Field label="Modelo" hint="Deixe “Sem modelo” para usar só o nome.">
+                      <Select
+                        value={selectedTarget.template_id ?? ""}
+                        onChange={(event) =>
+                          setExtras((current) =>
+                            current.map((extra) =>
+                              extra.date === selected
+                                ? {
+                                    ...extra,
+                                    template_id: event.target.value ? Number(event.target.value) : null,
+                                  }
+                                : extra,
+                            ),
+                          )
+                        }
+                      >
+                        <option value="">Sem modelo</option>
+                        {templates.map((template) => (
+                          <option key={template.id} value={template.id}>
+                            {template.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </>
+                )}
+              </>
+            ) : (
+              <p className="text-xs text-muted">
+                Esta data não está na recorrência nem nas avulsas, mas ficou porque tem pino ou troca
+                manual. Remover apaga a escala dela.
+              </p>
+            )}
+
+            {selectedEvent ? (
+              <div className="flex flex-col gap-2 border-t border-line pt-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[12px] font-medium">Vagas desta data</p>
+                  <span className="num text-[11px] text-faint">
+                    {Object.values(demandDraft).reduce((sum, row) => sum + row.max, 0)} vagas
+                  </span>
+                </div>
+                {roles.map((role) => {
+                  const draft = demandDraft[role.id] ?? { min: 0, max: 0 };
+                  return (
+                    <div key={role.id} className="grid grid-cols-[1fr_52px_52px] items-center gap-2">
+                      <span className="truncate text-[12px] text-muted">{role.name}</span>
+                      <Input
+                        aria-label={`Mínimo de ${role.name}`}
+                        className="h-8 text-center"
+                        type="number"
+                        min={0}
+                        max={99}
+                        value={draft.min}
+                        onChange={(event) => {
+                          const min = Math.max(0, Number(event.target.value));
+                          setDemandDraft((current) => ({
+                            ...current,
+                            [role.id]: { min, max: Math.max(min, draft.max) },
+                          }));
+                        }}
+                      />
+                      <Input
+                        aria-label={`Máximo de ${role.name}`}
+                        className="h-8 text-center"
+                        type="number"
+                        min={0}
+                        max={99}
+                        value={draft.max}
+                        onChange={(event) => {
+                          const max = Math.max(0, Number(event.target.value));
+                          setDemandDraft((current) => ({
+                            ...current,
+                            [role.id]: { max, min: Math.min(draft.min, max) },
+                          }));
+                        }}
+                      />
+                    </div>
+                  );
+                })}
+                <div className="flex items-center justify-between text-[11px] text-faint">
+                  <span>mínimo · máximo</span>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={demandMutation.isPending}
+                    onClick={() => demandMutation.mutate(selectedEvent)}
+                  >
+                    Salvar vagas
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-[11px] text-faint">
+                Salve o período para definir papéis e vagas desta data.
+              </p>
+            )}
+
+            <Button variant="danger" onClick={removeSelected}>
+              <Trash2 size={14} />
+              {selectedEvent?.origin === "kept"
+                ? "Remover do período"
+                : selectedTarget?.origin === "recurrence"
+                  ? `Remover todas as ${weekdayName(selectedWeekday ?? 0).toLowerCase()}s`
+                  : "Remover data"}
+            </Button>
+          </div>
+          </fieldset>
+        )}
+      </SheetShell>
 
       <CreatePeriodDialog
         open={createOpen}
@@ -1029,6 +1028,17 @@ export function PeriodPage() {
         description={`Excluir “${period.label}” apaga ${events.length} datas e a escala. Não dá para desfazer.`}
         confirmLabel="Excluir"
         onConfirm={() => deletePeriodMutation.mutate()}
+      />
+
+      <ConfirmDialog
+        open={removeKeptOpen}
+        onOpenChange={setRemoveKeptOpen}
+        title="Remover data mantida"
+        description={`A data ${selected ? formatDate(selected) : ""} tem pino ou troca manual. Remover apaga a escala dela.`}
+        confirmLabel="Remover"
+        onConfirm={() => {
+          if (selectedEvent) deleteEventMutation.mutate(selectedEvent.id);
+        }}
       />
     </div>
   );

@@ -151,6 +151,7 @@ export type Publication = {
   status: string;
   published_at: string | null;
   updated_at: string | null;
+  rendered_at: string | null;
   notes: string | null;
   pdf_path: string | null;
   png_path: string | null;

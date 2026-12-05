@@ -7,9 +7,9 @@ test("resolve, edit and pin a slot", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Escala" })).toBeVisible();
 
   await page.getByRole("button", { name: "Resolver" }).click();
-  await expect(page.getByText(/Escala resolvida em/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/Escala resolvida/)).toBeVisible({ timeout: 60_000 });
 
-  const filled = page.locator('button[title]:not([title="Vaga aberta"])').first();
+  const filled = page.locator('td button[title]:not([title="Vaga aberta"])').first();
   await expect(filled).toBeVisible();
   await filled.click();
 
@@ -36,15 +36,14 @@ test("resolve, edit and pin a slot", async ({ page }) => {
 test("publish and export the period", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Publicar", exact: true }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("Publicar período")).toBeVisible();
-  await dialog.getByRole("button", { name: "Publicar", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Publicar" })).toBeVisible();
+  await page.getByRole("button", { name: "Publicar", exact: true }).click();
   await expect(page.getByText("Período publicado")).toBeVisible({ timeout: 15_000 });
 
-  await page.getByRole("button", { name: "Exportar" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: /Gerar PDF e PNG/ }).click();
-  await expect(page.getByRole("dialog").getByText("Abrir PDF")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("dialog").getByText("Baixar PNG")).toBeVisible();
+  await page.getByRole("button", { name: /PDF e PNG/ }).click();
+  await expect(page.getByText("Documento gerado")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("link", { name: /PDF/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /PNG/ }).first()).toBeVisible();
 });
 
 test("period draft: recurrence, avulsa date and save", async ({ page }) => {
@@ -53,14 +52,16 @@ test("period draft: recurrence, avulsa date and save", async ({ page }) => {
   await expect(page.getByText("Quarta").first()).toBeVisible();
   await expect(page.getByText("Domingo").first()).toBeVisible();
 
-  const newCard = page.locator("section", { hasText: "Nova data" }).first();
-  await newCard.getByLabel("Data", { exact: true }).fill("24/12/2026");
-  await newCard.getByRole("checkbox", { name: "Sem modelo" }).check();
-  await newCard.getByLabel("Nome do culto").fill("Vigília");
-  await newCard.getByRole("button", { name: "Adicionar data" }).click();
+  await page.getByRole("button", { name: "Data avulsa" }).click();
+  const extraForm = page.locator("section", { hasText: "Datas do período" }).first();
+  await extraForm.getByLabel("Data", { exact: true }).fill("24/12/2026");
+  await extraForm.getByRole("checkbox", { name: "Sem modelo" }).check();
+  await extraForm.getByLabel("Nome do culto").fill("Vigília");
+  await extraForm.getByRole("button", { name: "Adicionar" }).click();
 
   await expect(page.getByText("avulsa").first()).toBeVisible();
   await expect(page.getByText("Vigília").first()).toBeVisible();
+  await page.getByRole("button", { name: "Fechar" }).first().click();
 
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await page.waitForTimeout(150);
@@ -77,13 +78,13 @@ test("leaving the period with unsaved changes asks first", async ({ page }) => {
   const original = await label.inputValue();
   await label.fill(`${original} QA`);
 
-  await page.getByRole("button", { name: "2 Equipe" }).click();
+  await page.getByRole("navigation", { name: "Etapas" }).getByRole("button", { name: /Equipe/ }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByText("Sair sem salvar o período?")).toBeVisible();
   await dialog.getByRole("button", { name: "Ficar" }).click();
   await expect(label).toHaveValue(`${original} QA`);
 
-  await page.getByRole("button", { name: "2 Equipe" }).click();
+  await page.getByRole("navigation", { name: "Etapas" }).getByRole("button", { name: /Equipe/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Sair sem salvar" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Equipe" })).toBeVisible();
 
@@ -182,8 +183,9 @@ test("new period starts today and begins with empty recurrence", async ({ page }
   await dialog.getByLabel("Rótulo").fill("QA Período");
   await dialog.getByRole("button", { name: "Criar período" }).click();
   await expect(page.getByText("Período criado")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText(/período novo começa vazio/)).toBeVisible();
+  await expect(page.getByText("Nenhuma data ainda")).toBeVisible();
 
+  await page.getByText("Zona de risco").click();
   await page.getByRole("button", { name: "Excluir período" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Excluir" }).click();
   await expect(page.getByText("Período excluído")).toBeVisible({ timeout: 10_000 });

@@ -182,7 +182,7 @@ export function TemplatesPage() {
                 </Field>
 
                 <div className="overflow-hidden rounded-[6px] border border-line">
-                  <div className="grid grid-cols-[1fr_90px_90px_40px] items-center bg-sunken px-3 py-2 text-[11px] uppercase tracking-wide text-faint">
+                  <div className="grid grid-cols-[1fr_90px_90px_40px] items-center bg-sunken px-3 py-2 text-[11px] text-faint">
                     <span>Papel</span>
                     <span>Mínimo</span>
                     <span>Máximo</span>
