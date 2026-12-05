@@ -59,7 +59,15 @@ def _backfill_recurrence() -> None:
 
 
 def downgrade() -> None:
-    op.execute("delete from events where template_id is null")
+    connection = op.get_bind()
+    avulsas = connection.execute(
+        sa.text("select count(*) from events where template_id is null")
+    ).scalar()
+    if avulsas:
+        raise RuntimeError(
+            f"Downgrade bloqueado: {avulsas} data(s) sem modelo seriam apagadas. "
+            "Converta ou exclua essas datas antes de reverter."
+        )
     with op.batch_alter_table("events") as batch:
         batch.alter_column("template_id", existing_type=sa.Integer(), nullable=False)
         batch.drop_column("origin")

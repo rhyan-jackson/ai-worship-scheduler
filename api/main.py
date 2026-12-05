@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import IntegrityError
 
 from src.db.session import get_session_factory, session_scope
 from src.services.scheduling import solve_period
@@ -33,6 +34,17 @@ app.add_middleware(
 @app.exception_handler(ValueError)
 async def value_error_handler(_request: Request, exc: ValueError) -> JSONResponse:
     return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(_request: Request, _exc: IntegrityError) -> JSONResponse:
+    return JSONResponse(
+        status_code=409,
+        content={
+            "detail": "Não foi possível salvar: o registro está em uso ou referencia algo "
+            "que não existe mais."
+        },
+    )
 
 
 @app.get("/api/health")

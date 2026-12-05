@@ -10,11 +10,9 @@ from src.services.csv_io import export_publication
 from src.services.periods import (
     add_event,
     apply_draft,
-    build_demands,
     create_period,
     delete_event,
     delete_period,
-    generate_events,
     get_period,
     list_periods,
     period_detail,
@@ -33,7 +31,6 @@ from ..schemas import (
     CustomDemandBody,
     EventCreate,
     EventUpdate,
-    GenerateBody,
     PeriodCreate,
     PeriodUpdate,
     PublishBody,
@@ -85,7 +82,19 @@ def patch_period(period_id: int, body: PeriodUpdate, session: SessionDep) -> dic
             recurrence=(
                 body.recurrence if body.recurrence is not None else recurrence_map(current)
             ),
-            extras=[extra.model_dump() for extra in (body.extras or [])],
+            extras=(
+                [extra.model_dump() for extra in body.extras]
+                if body.extras is not None
+                else [
+                    {
+                        "date": event.date,
+                        "template_id": event.template_id,
+                        "name": event.name,
+                    }
+                    for event in current.events
+                    if event.origin == "extra"
+                ]
+            ),
         )
     else:
         period = update_period(session, period_id, **body.model_dump(exclude_unset=True))
@@ -97,12 +106,6 @@ def remove_period(period_id: int, session: SessionDep) -> None:
     delete_period(session, period_id)
 
 
-@router.post("/periods/{period_id}/generate")
-def post_generate(period_id: int, body: GenerateBody, session: SessionDep) -> dict:
-    created = generate_events(session, period_id, body.weekdays)
-    return {"created": len(created), "events": [event.date.isoformat() for event in created]}
-
-
 @router.post("/periods/{period_id}/events", status_code=201)
 def post_event(period_id: int, body: EventCreate, session: SessionDep) -> dict:
     event = add_event(session, period_id, body.date, body.template_id, body.name)
@@ -111,7 +114,10 @@ def post_event(period_id: int, body: EventCreate, session: SessionDep) -> dict:
 
 @router.patch("/events/{event_id}")
 def patch_event(event_id: int, body: EventUpdate, session: SessionDep) -> dict:
-    event = update_event(session, event_id, body.template_id, body.name)
+    fields = body.model_dump(exclude_unset=True)
+    if not fields:
+        raise ValueError("Informe ao menos um campo para atualizar a data.")
+    event = update_event(session, event_id, **fields)
     return {"id": event.id, "template_id": event.template_id, "name": event.name}
 
 
@@ -172,6 +178,7 @@ def patch_assignment(assignment_id: int, body: AssignmentBody, session: SessionD
 
 @router.post("/periods/{period_id}/export")
 def post_export(period_id: int, session: SessionDep) -> dict:
+    from src.services.common import now_utc
     from src.services.export import render_period
 
     result = render_period(session, period_id)
@@ -179,6 +186,7 @@ def post_export(period_id: int, session: SessionDep) -> dict:
     if period.publication:
         period.publication.pdf_path = result["pdf"]
         period.publication.png_path = result["png"]
+        period.publication.rendered_at = now_utc()
     return result
 
 
@@ -202,22 +210,3 @@ def get_file(path: str):
     if not str(target).startswith(str(root)) or not target.exists():
         raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
     return FileResponse(target)
-
-
-@router.get("/periods/{period_id}/slots")
-def get_slots(period_id: int, session: SessionDep) -> dict:
-    demands = build_demands(session, period_id)
-    return {
-        "events": [{"id": event_id, "date": day.isoformat()} for event_id, day in demands.events],
-        "slots": [
-            {
-                "event_id": slot.event_id,
-                "date": slot.date.isoformat(),
-                "role_id": slot.role_id,
-                "role": slot.role_name,
-                "slot_index": slot.slot_index,
-                "mandatory": slot.mandatory,
-            }
-            for slot in demands.slots
-        ],
-    }

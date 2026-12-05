@@ -32,10 +32,6 @@ class PeriodUpdate(BaseModel):
     extras: list[EventExtra] | None = None
 
 
-class GenerateBody(BaseModel):
-    weekdays: dict[int, int]
-
-
 class EventCreate(BaseModel):
     date: date
     template_id: int | None = None

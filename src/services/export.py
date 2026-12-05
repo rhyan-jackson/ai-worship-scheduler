@@ -143,8 +143,10 @@ def render_period(session: Session, period_id: int, *, dpi: int = 170) -> dict:
                     f"{WEEKDAY_SHORT[event.date.weekday()].capitalize()} · {event.date:%d/%m}",
                 )
                 label = event.name or (event.template.name if event.template else "Culto")
-                if event.origin != "recurrence":
+                if event.origin == "extra":
                     label = f"{label} (avulsa)"
+                elif event.origin == "kept":
+                    label = f"{label} (mantida)"
                 row.cell(label)
                 for role_id, _role_name, slot_index in columns:
                     assignment = assignments.get((event.id, role_id, slot_index))

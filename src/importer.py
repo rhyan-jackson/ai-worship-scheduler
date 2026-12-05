@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 from datetime import date, datetime
 from pathlib import Path
 
@@ -22,7 +23,7 @@ from .db.models import (
 from .db.session import database_path, get_engine, session_scope
 from .services.backups import backup
 from .services.common import member_color, name_key
-from .services.periods import build_demands, sync_assignments
+from .services.periods import build_demands, derive_recurrence, sync_assignments
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -160,6 +161,10 @@ def import_legacy(session: Session, source: Path, out_dir: Path) -> dict:
         else:
             event.template_id = template.id
         events[day] = event
+    session.flush()
+    period.recurrence = json.dumps(
+        {str(day): template for day, template in sorted(derive_recurrence(period).items())}
+    )
     session.flush()
 
     for row in _read(source / "unavailabilities.csv"):

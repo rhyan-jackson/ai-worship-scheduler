@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import zipfile
 from datetime import date
 from pathlib import Path
@@ -22,7 +23,7 @@ from ..db.models import (
     Unavailability,
 )
 from .common import audit, get_setting, name_key
-from .periods import get_period
+from .periods import build_demands, derive_recurrence, get_period, recurrence_map
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -54,8 +55,9 @@ TABLE_FIELDS = {
         "full_participation",
         "limit_days",
         "continuity_weight",
+        "recurrence",
     ],
-    "events": ["id", "period_id", "date", "template"],
+    "events": ["id", "period_id", "date", "template", "name", "origin"],
     "custom_demands": ["id", "event_id", "role", "min_qty", "max_qty", "note"],
     "assignments": [
         "id",
@@ -85,6 +87,8 @@ PUBLICATION_FIELDS = [
     "end_date",
     "event_date",
     "event_template",
+    "event_name",
+    "event_origin",
     "base_role",
     "role",
     "slot_index",
@@ -160,6 +164,7 @@ def export_table(session: Session, table: str) -> tuple[str, bytes]:
                     "full_participation": str(period.full_participation).lower(),
                     "limit_days": period.limit_days,
                     "continuity_weight": period.continuity_weight,
+                    "recurrence": period.recurrence or "{}",
                 }
             )
     elif table == "events":
@@ -219,6 +224,10 @@ def export_table(session: Session, table: str) -> tuple[str, bytes]:
 
 def export_publication(session: Session, period_id: int) -> tuple[str, bytes]:
     period = get_period(session, period_id)
+    demands = build_demands(session, period_id)
+    mandatory_map = {
+        (slot.event_id, slot.role_id, slot.slot_index): slot.mandatory for slot in demands.slots
+    }
     rows = []
     for event in sorted(period.events, key=lambda item: item.date):
         for assignment in sorted(
@@ -240,6 +249,11 @@ def export_publication(session: Session, period_id: int) -> tuple[str, bytes]:
                     "member_name": assignment.member.name if assignment.member else "",
                     "source": assignment.source,
                     "pinned": str(assignment.pinned).lower(),
+                    "mandatory": str(
+                        mandatory_map.get(
+                            (assignment.event_id, assignment.role_id, assignment.slot_index), False
+                        )
+                    ).lower(),
                 }
             )
     filename = f"publicacao-{period.start_date.isoformat()}-{period.end_date.isoformat()}.csv"
@@ -320,6 +334,7 @@ def import_publication(session: Session, content: bytes) -> dict:
     }
     updated = {"assignments": 0}
     demand_shape: dict[tuple[int, int], dict[str, int]] = {}
+    touched_periods: set[int] = set()
     for row in rows:
         label = row["period_label"].strip()
         start = date.fromisoformat(row["start_date"])
@@ -338,6 +353,7 @@ def import_publication(session: Session, content: bytes) -> dict:
             session.add(period)
             session.flush()
             created["periods"] += 1
+        touched_periods.add(period.id)
         role = session.scalar(select(Role).where(Role.name == row["role"]))
         if role is None:
             role = Role(name=row["role"])
@@ -440,6 +456,13 @@ def import_publication(session: Session, content: bytes) -> dict:
                     min_qty=shape["mandatory"],
                     max_qty=shape["total"],
                 )
+            )
+    session.flush()
+    for period_id in touched_periods:
+        period = session.get(Period, period_id)
+        if period and not recurrence_map(period):
+            period.recurrence = json.dumps(
+                {str(day): template for day, template in sorted(derive_recurrence(period).items())}
             )
     audit(session, "csv.import_publication", entity="csv", detail={"rows": len(rows)})
     session.flush()
@@ -582,6 +605,8 @@ def import_table(session: Session, table: str, content: bytes) -> dict:
             end = date.fromisoformat(row["end_date"])
             existing = _natural_period(session, label, start, end)
             if existing:
+                if row.get("recurrence"):
+                    existing.recurrence = row["recurrence"]
                 updated += 1
             else:
                 session.add(
@@ -594,6 +619,7 @@ def import_table(session: Session, table: str, content: bytes) -> dict:
                         in {"1", "true", "sim"},
                         limit_days=int(row.get("limit_days") or 30),
                         continuity_weight=row.get("continuity_weight") or "medium",
+                        recurrence=row.get("recurrence") or "{}",
                     )
                 )
                 created += 1
@@ -682,6 +708,13 @@ def import_table(session: Session, table: str, content: bytes) -> dict:
                     )
                 )
                 created += 1
+    if table == "events":
+        session.flush()
+        for period in session.scalars(select(Period)).all():
+            if not recurrence_map(period):
+                period.recurrence = json.dumps(
+                    {str(day): template for day, template in sorted(derive_recurrence(period).items())}
+                )
     audit(session, "csv.import_table", entity="csv", detail={"table": table, "rows": len(rows)})
     session.flush()
     return {"table": table, "rows": len(rows), "created": created, "updated": updated}

@@ -13,6 +13,7 @@ from ..db.models import (
     Member,
     Period,
     Publication,
+    Role,
     Template,
     Unavailability,
 )
@@ -21,6 +22,21 @@ from .common import audit, get_setting, now_utc
 
 WEEKDAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
 WINDOW_DAYS = 30
+_UNSET = object()
+
+
+def derive_recurrence(period: Period) -> dict[int, int]:
+    """Most common template per weekday among recurring events."""
+    counts: dict[tuple[int, int], int] = {}
+    for event in period.events:
+        if event.origin == "recurrence" and event.template_id:
+            key = (event.date.weekday(), event.template_id)
+            counts[key] = counts.get(key, 0) + 1
+    best: dict[int, tuple[int, int]] = {}
+    for (weekday, template_id), count in counts.items():
+        if weekday not in best or count > best[weekday][1]:
+            best[weekday] = (template_id, count)
+    return {weekday: template_id for weekday, (template_id, _) in best.items()}
 
 
 def recurrence_map(period: Period) -> dict[int, int]:
@@ -95,12 +111,17 @@ def list_periods(session: Session) -> list[dict]:
     periods = session.scalars(select(Period).order_by(Period.start_date.desc())).all()
     result = []
     for period in periods:
+        demands = build_demands(session, period.id)
+        wanted = {(slot.event_id, slot.role_id, slot.slot_index) for slot in demands.slots}
         assignments = session.scalars(
             select(Assignment).join(Event).where(Event.period_id == period.id)
         ).all()
-        total = len(assignments)
-        filled = sum(1 for a in assignments if a.member_id)
-        result.append(period_to_dict(period, filled=filled, total=total))
+        filled = sum(
+            1
+            for row in assignments
+            if row.member_id and (row.event_id, row.role_id, row.slot_index) in wanted
+        )
+        result.append(period_to_dict(period, filled=filled, total=len(wanted)))
     return result
 
 
@@ -167,7 +188,7 @@ def update_period(session: Session, period_id: int, **fields) -> Period:
         )
         period.start_date = start
         period.end_date = end
-        _touch_publication(session, period)
+        touch_publication(session, period)
     for event in period.events:
         if event.date < period.start_date or event.date > period.end_date:
             raise ValueError(
@@ -188,13 +209,16 @@ def delete_period(session: Session, period_id: int) -> None:
 
 
 def _is_protected(session: Session, event: Event) -> bool:
-    return any(
+    return bool(event.custom_demands) or any(
         assignment.pinned or assignment.source == "manual" for assignment in event.assignments
     )
 
 
 def _desired_events(
-    period: Period, recurrence: dict[int, int], extras: list[dict]
+    period: Period,
+    recurrence: dict[int, int],
+    extras: list[dict],
+    template_ids: set[int] | None = None,
 ) -> dict[date, tuple[int | None, str | None, str]]:
     desired: dict[date, tuple[int | None, str | None, str]] = {}
     current = period.start_date
@@ -203,12 +227,18 @@ def _desired_events(
         if template_id:
             desired[current] = (template_id, None, "recurrence")
         current += timedelta(days=1)
+    seen_extras: set[date] = set()
     for extra in extras:
         day = extra["date"]
+        if day in seen_extras:
+            raise ValueError(f"A data avulsa {day:%d/%m/%Y} aparece mais de uma vez.")
+        seen_extras.add(day)
         if day < period.start_date or day > period.end_date:
             raise ValueError(f"A data avulsa {day:%d/%m/%Y} precisa estar dentro do período.")
         name = (extra.get("name") or "").strip() or None
         template_id = extra.get("template_id")
+        if template_id is not None and template_ids is not None and template_id not in template_ids:
+            raise ValueError(f"Modelo inválido na data avulsa {day:%d/%m/%Y}.")
         if not template_id and not name:
             raise ValueError(f"Dê um nome para a data avulsa de {day:%d/%m/%Y}.")
         desired[day] = (template_id, name, "extra")
@@ -266,7 +296,7 @@ def apply_draft(
     )
     session.flush()
 
-    desired = _desired_events(period, clean_recurrence, extras)
+    desired = _desired_events(period, clean_recurrence, extras, template_ids)
     kept: set[date] = set()
     for event in list(period.events):
         target = desired.get(event.date)
@@ -305,7 +335,7 @@ def apply_draft(
     demands = build_demands(session, period.id)
     sync_assignments(session, period.id, demands)
     if period.status == "published":
-        _touch_publication(session, period)
+        touch_publication(session, period)
     audit(
         session,
         "period.apply",
@@ -394,16 +424,26 @@ def add_event(
 def update_event(
     session: Session,
     event_id: int,
-    template_id: int | None = None,
-    name: str | None = None,
+    template_id: int | None = _UNSET,
+    name: str | None = _UNSET,
 ) -> Event:
     event = session.get(Event, event_id)
     if not event:
         raise ValueError("Evento não encontrado.")
-    if template_id is not None and not session.get(Template, template_id):
-        raise ValueError("Modelo não encontrado.")
-    event.template_id = template_id
-    event.name = (name or "").strip() or None
+    if template_id is not _UNSET:
+        if template_id is not None and not session.get(Template, template_id):
+            raise ValueError("Modelo não encontrado.")
+        event.template_id = template_id
+    if name is not _UNSET:
+        event.name = (name or "").strip() or None
+    if not event.template_id and not event.name:
+        raise ValueError(f"Dê um nome para a data de {event.date:%d/%m/%Y} ou escolha um modelo.")
+    session.flush()
+    session.expire(event, ["template"])
+    demands = build_demands(session, event.period_id)
+    sync_assignments(session, event.period_id, demands, strict=True)
+    if event.period.status == "published":
+        touch_publication(session, event.period)
     audit(
         session, "event.update", period_id=event.period_id, entity="event", detail={"id": event_id}
     )
@@ -414,8 +454,12 @@ def delete_event(session: Session, event_id: int) -> None:
     event = session.get(Event, event_id)
     if not event:
         return
+    period = event.period
     period_id = event.period_id
     session.delete(event)
+    session.flush()
+    if period.status == "published":
+        touch_publication(session, period)
     audit(session, "event.delete", period_id=period_id, entity="event", detail={"id": event_id})
 
 
@@ -430,6 +474,8 @@ def set_custom_demand(
     event = session.get(Event, event_id)
     if not event:
         raise ValueError("Evento não encontrado.")
+    if not session.get(Role, role_id):
+        raise ValueError("Papel não encontrado.")
     if min_qty < 0 or max_qty < 0 or max_qty < min_qty:
         raise ValueError("Demanda inválida: o máximo precisa ser maior ou igual ao mínimo.")
     row = session.scalar(
@@ -438,10 +484,20 @@ def set_custom_demand(
         )
     )
     if max_qty == 0:
-        if row:
-            session.delete(row)
+        if row is None:
+            row = CustomDemand(event_id=event_id, role_id=role_id, min_qty=0, max_qty=0, note=note)
+            session.add(row)
+        else:
+            row.min_qty = 0
+            row.max_qty = 0
+            row.note = note
+        session.flush()
+        session.expire(event, ["custom_demands"])
+        demands = build_demands(session, event.period_id)
+        sync_assignments(session, event.period_id, demands, strict=True)
+        touch_publication(session, event.period)
         audit(session, "demand.clear", period_id=event.period_id, entity="demand")
-        return None
+        return row
     if row:
         row.min_qty = min_qty
         row.max_qty = max_qty
@@ -456,6 +512,10 @@ def set_custom_demand(
         )
         session.add(row)
     session.flush()
+    session.expire(event, ["custom_demands"])
+    demands = build_demands(session, event.period_id)
+    sync_assignments(session, event.period_id, demands, strict=True)
+    touch_publication(session, event.period)
     audit(
         session,
         "demand.set",
@@ -505,7 +565,7 @@ def build_demands(session: Session, period_id: int) -> DemandSet:
 
 
 def sync_assignments(
-    session: Session, period_id: int, demands: DemandSet
+    session: Session, period_id: int, demands: DemandSet, *, strict: bool = False
 ) -> dict[tuple[int, int, int], Assignment]:
     """Ensure one assignment row per demanded slot; drop rows for removed slots."""
     period = get_period(session, period_id)
@@ -517,9 +577,18 @@ def sync_assignments(
     )
     existing = {(row.event_id, row.role_id, row.slot_index): row for row in existing_rows}
     wanted = {(slot.event_id, slot.role_id, slot.slot_index) for slot in demands.slots}
-    for key, row in existing.items():
-        if key not in wanted:
-            session.delete(row)
+    removed = [row for key, row in existing.items() if key not in wanted]
+    if strict:
+        blocked = [row for row in removed if row.member_id or row.pinned or row.source == "manual"]
+        if blocked:
+            names = {row.member.name for row in blocked if row.member is not None}
+            who = ", ".join(sorted(names)) or "uma vaga fixada"
+            raise ValueError(
+                f"Reduzir a demanda removeria {len(blocked)} vaga(s) já preenchida(s): {who}. "
+                "Remova essas pessoas antes de mudar a quantidade."
+            )
+    for row in removed:
+        session.delete(row)
     result = {}
     for slot in demands.slots:
         key = (slot.event_id, slot.role_id, slot.slot_index)
@@ -539,7 +608,7 @@ def sync_assignments(
     return result
 
 
-def _touch_publication(session: Session, period: Period) -> None:
+def touch_publication(session: Session, period: Period) -> None:
     publication = period.publication
     if publication:
         publication.updated_at = now_utc()
@@ -640,6 +709,10 @@ def publish(session: Session, period_id: int, notes: str | None = None) -> Publi
     _assert_no_published_overlap(session, period.start_date, period.end_date, exclude_id=period.id)
     demands = build_demands(session, period_id)
     sync_assignments(session, period_id, demands)
+    if not period.events:
+        raise ValueError("O período não tem datas. Defina a recorrência antes de publicar.")
+    if not demands.slots:
+        raise ValueError("O período não tem vagas. Defina os papéis das datas antes de publicar.")
     missing = [
         slot
         for slot in demands.slots
@@ -668,10 +741,11 @@ def publish(session: Session, period_id: int, notes: str | None = None) -> Publi
         if notes is not None:
             publication.notes = notes
     else:
+        moment = now_utc()
         publication = Publication(
             period_id=period.id,
-            published_at=now_utc(),
-            updated_at=now_utc(),
+            published_at=moment,
+            updated_at=moment,
             notes=notes,
         )
         session.add(publication)
@@ -689,6 +763,8 @@ def publish(session: Session, period_id: int, notes: str | None = None) -> Publi
 
 
 def _publish_violations(session: Session, period: Period) -> list[str]:
+    from .scheduling import published_history, window_peak_at
+
     violations: list[str] = []
     unavailable = {
         (row.member_id, row.date)
@@ -700,13 +776,15 @@ def _publish_violations(session: Session, period: Period) -> list[str]:
         )
     }
     seen: dict[tuple[int, object], int] = {}
-    loads: dict[int, int] = {}
+    member_dates: dict[int, list[date]] = {}
     for event in period.events:
         for assignment in event.assignments:
             member = assignment.member
             if not member:
                 continue
             label = f"{member.name} em {event.date:%d/%m/%Y}"
+            if not member.active:
+                violations.append(f"{label} está inativo.")
             if (member.id, event.date) in unavailable:
                 violations.append(f"{label} está indisponível.")
             if not any(role.id == assignment.role_id for role in member.roles):
@@ -715,12 +793,22 @@ def _publish_violations(session: Session, period: Period) -> list[str]:
             if key in seen and seen[key] != assignment.id:
                 violations.append(f"{label} aparece mais de uma vez no mesmo dia.")
             seen[key] = assignment.id
-            loads[member.id] = loads.get(member.id, 0) + 1
-    for member_id, count in loads.items():
+            member_dates.setdefault(member.id, []).append(event.date)
+    history, _prior, _raw = published_history(session, period)
+    floor = period.start_date - timedelta(days=WINDOW_DAYS)
+    for member_id, dates in member_dates.items():
         member = session.get(Member, member_id)
-        if member and count > member.max_shifts:
+        if not member:
+            continue
+        recent = [day for day in history.get(member_id, []) if day >= floor]
+        peak = max(
+            (window_peak_at(dates + recent, day, WINDOW_DAYS) for day in dates),
+            default=0,
+        )
+        if peak > member.max_shifts:
             violations.append(
-                f"{member.name} tem {count} escalas no período, acima do limite de {member.max_shifts}."
+                f"{member.name} tem {peak} escalas em 30 dias, acima do limite de "
+                f"{member.max_shifts}."
             )
     return violations
 

@@ -50,3 +50,23 @@ def test_backup_and_restore(app_env, seeded):
     with session_scope() as session:
         assert session.scalar(select(Member).where(Member.name == "Ana Ribeiro")) is not None
         assert session.scalar(select(Member).where(Member.name == "Nome Alterado")) is None
+
+
+def test_events_csv_import_rebuilds_recurrence(seeded):
+    from src.db.models import Event, Period
+    from src.services.csv_io import export_table, import_table
+
+    with session_scope() as session:
+        period = session.scalar(
+            select(Period).where(Period.label == "Dezembro 2026")
+        )
+        _name, content = export_table(session, "events")
+        for event in session.scalars(
+            select(Event).where(Event.period_id == period.id)
+        ).all():
+            session.delete(event)
+        period.recurrence = "{}"
+        session.flush()
+        import_table(session, "events", content)
+        session.expire(period, ["events"])
+        assert period.recurrence not in {"", "{}", None}

@@ -38,6 +38,9 @@ def get_publications(session: SessionDep) -> list[dict]:
                 "updated_at": publication.updated_at.isoformat()
                 if publication.updated_at
                 else None,
+                "rendered_at": publication.rendered_at.isoformat()
+                if publication.rendered_at
+                else None,
                 "notes": publication.notes,
                 "pdf_path": publication.pdf_path,
                 "png_path": publication.png_path,
@@ -61,6 +64,11 @@ def get_publication(period_id: int, session: SessionDep) -> dict:
         detail["png_path"] = period.publication.png_path
         detail["notes"] = period.publication.notes
         detail["updated_at"] = period.publication.updated_at.isoformat()
+        detail["rendered_at"] = (
+            period.publication.rendered_at.isoformat()
+            if period.publication.rendered_at
+            else None
+        )
     return detail
 
 

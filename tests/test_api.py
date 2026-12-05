@@ -28,12 +28,13 @@ def test_full_period_flow_through_the_api(client, seeded):
     period_id = created.json()["id"]
     templates = client.get("/api/bootstrap").json()["templates"]
     sunday = next(item for item in templates if item["name"] == "Domingo")
-    generated = client.post(
-        f"/api/periods/{period_id}/generate",
-        json={"weekdays": {"6": sunday["id"]}},
+    patched = client.patch(
+        f"/api/periods/{period_id}",
+        json={"recurrence": {"6": sunday["id"]}, "extras": []},
     )
-    assert generated.status_code == 200
-    assert generated.json()["created"] == 5
+    assert patched.status_code == 200, patched.text
+    generated = client.get(f"/api/periods/{period_id}/schedule").json()
+    assert len(generated["events"]) == 5
 
     solved = client.post(f"/api/periods/{period_id}/solve?sync=true")
     assert solved.status_code == 200
