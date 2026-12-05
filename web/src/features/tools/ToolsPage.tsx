@@ -113,8 +113,8 @@ export function ToolsPage() {
   return (
     <div className="pb-10">
       <PageHeader
-        title="Ferramentas"
-        subtitle="Configuração, intercâmbio de dados e segurança. O CSV é secundário; a fonte da verdade é o SQLite local."
+        title="Ajustes"
+        subtitle="Configurações, CSV e backups."
       />
 
       <div className="grid gap-4 px-4 py-4 lg:grid-cols-2 lg:px-6">

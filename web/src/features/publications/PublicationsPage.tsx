@@ -50,6 +50,7 @@ export function PublicationsPage() {
     <div className="mx-auto w-full max-w-5xl pb-12">
       <PageHeader
         title="Publicações"
+        subtitle="Histórico de publicações e documentos gerados."
         meta={<span>{plural(publications?.length ?? 0, "publicação", "publicações")}</span>}
       />
 

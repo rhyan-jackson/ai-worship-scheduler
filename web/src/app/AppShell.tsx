@@ -28,7 +28,7 @@ const STEPS: { to: string; label: string; icon: typeof CalendarDays; key: StepKe
 const BASE = [
   { to: "/publicacoes", label: "Publicações", icon: History },
   { to: "/modelos", label: "Modelos", icon: Library },
-  { to: "/ferramentas", label: "Ferramentas", icon: Settings2 },
+  { to: "/ferramentas", label: "Ajustes", icon: Settings2 },
 ];
 
 function useFlowState() {

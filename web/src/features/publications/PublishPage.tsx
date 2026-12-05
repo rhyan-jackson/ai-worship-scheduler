@@ -84,6 +84,7 @@ export function PublishPage() {
     <div className="mx-auto w-full max-w-5xl pb-12">
       <PageHeader
         title="Publicar"
+        subtitle="Conferir, publicar e baixar o documento oficial."
         meta={
           <>
             <span>{period ? "Período atual" : "sem período"}</span>

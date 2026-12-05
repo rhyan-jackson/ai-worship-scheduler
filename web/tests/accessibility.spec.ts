@@ -8,7 +8,7 @@ const ROUTES = [
   ["/modelos", "Modelos"],
   ["/publicar", "Publicar"],
   ["/publicacoes", "Publicações"],
-  ["/ferramentas", "Ferramentas"],
+  ["/ferramentas", "Ajustes"],
 ];
 
 for (const [route, title] of ROUTES) {
