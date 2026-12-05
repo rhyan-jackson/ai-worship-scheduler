@@ -49,14 +49,16 @@ test("touch drag swaps adjacent members of the same role", async ({ page }) => {
   await page.waitForTimeout(200);
   const sourceBefore = await source.innerText();
   const targetBefore = await target.innerText();
-  const sourceBox = (await source.boundingBox())!;
+  const handle = source.locator("[data-drag-handle]");
+  await expect(handle).toBeVisible();
+  const handleBox = (await handle.boundingBox())!;
   const targetBox = (await target.boundingBox())!;
-  const startX = sourceBox.x + sourceBox.width / 2;
-  const startY = sourceBox.y + sourceBox.height / 2;
+  const startX = handleBox.x + handleBox.width / 2;
+  const startY = handleBox.y + handleBox.height / 2;
   const endX = targetBox.x + targetBox.width / 2;
   const endY = targetBox.y + targetBox.height / 2;
 
-  await source.dispatchEvent("pointerdown", {
+  await handle.dispatchEvent("pointerdown", {
     pointerId: 1,
     pointerType: "touch",
     isPrimary: true,
@@ -65,8 +67,8 @@ test("touch drag swaps adjacent members of the same role", async ({ page }) => {
     bubbles: true,
     cancelable: true,
   });
-  await page.waitForTimeout(350);
-  await source.dispatchEvent("pointermove", {
+  await expect(source).toHaveAttribute("data-dragging", "true");
+  await handle.dispatchEvent("pointermove", {
     pointerId: 1,
     pointerType: "touch",
     isPrimary: true,
@@ -76,7 +78,8 @@ test("touch drag swaps adjacent members of the same role", async ({ page }) => {
     cancelable: true,
   });
   await page.waitForTimeout(100);
-  await source.dispatchEvent("pointerup", {
+  await expect(target).toHaveAttribute("data-target", "true");
+  await handle.dispatchEvent("pointerup", {
     pointerId: 1,
     pointerType: "touch",
     isPrimary: true,

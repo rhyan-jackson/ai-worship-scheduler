@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Check,
   CircleAlert,
+  GripVertical,
   History,
   Pin,
   PinOff,
@@ -745,102 +746,47 @@ function MobileSchedule({
 }) {
   const [drag, setDrag] = useState<{ fromId: number; overId: number | null } | null>(null);
   const dragRef = useRef<{ fromId: number; overId: number | null } | null>(null);
-  const timer = useRef<number | null>(null);
-  const start = useRef<{ x: number; y: number; pointerId: number } | null>(null);
-  const scrollParent = useRef<HTMLElement | null>(null);
-  const suppressClick = useRef(false);
 
   const updateDrag = (next: { fromId: number; overId: number | null } | null) => {
     dragRef.current = next;
     setDrag(next);
   };
 
-  const clearTimer = () => {
-    if (timer.current !== null) {
-      window.clearTimeout(timer.current);
-      timer.current = null;
-    }
-  };
-
-  const restoreScroll = () => {
-    if (scrollParent.current) {
-      scrollParent.current.style.overflow = "";
-      scrollParent.current = null;
-    }
-  };
-
-  const endDrag = () => {
-    clearTimer();
-    restoreScroll();
-    start.current = null;
-    updateDrag(null);
-  };
-
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>, slot: Slot) => {
-    if (event.pointerType === "mouse" || !slot.member) return;
-    start.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
-    scrollParent.current = event.currentTarget.closest("main");
+    if (!slot.member) return;
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
       // synthetic pointer events do not own a real pointer
     }
-    timer.current = window.setTimeout(() => {
-      if (scrollParent.current) scrollParent.current.style.overflow = "hidden";
-      updateDrag({ fromId: slot.id, overId: null });
-      navigator.vibrate?.(10);
-    }, 280);
+    updateDrag({ fromId: slot.id, overId: null });
+    navigator.vibrate?.(10);
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!start.current) return;
-    if (!dragRef.current) {
-      const dx = Math.abs(event.clientX - start.current.x);
-      const dy = Math.abs(event.clientY - start.current.y);
-      if (dx > 8 || dy > 8) {
-        clearTimer();
-        start.current = null;
-        try {
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        } catch {
-          // ignore
-        }
-      }
-      return;
-    }
+    if (!dragRef.current) return;
     event.preventDefault();
     const target = document
       .elementFromPoint(event.clientX, event.clientY)
       ?.closest<HTMLElement>("[data-slot-id]");
-    const overId = target ? Number(target.dataset.slotId) : null;
-    updateDrag({ ...dragRef.current, overId });
+    updateDrag({
+      ...dragRef.current,
+      overId: target ? Number(target.dataset.slotId) : null,
+    });
   };
 
   const handlePointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const current = dragRef.current;
-    if (!start.current) return;
-    clearTimer();
-    if (current) {
-      const target = document
-        .elementFromPoint(event.clientX, event.clientY)
-        ?.closest<HTMLElement>("[data-slot-id]");
-      const toId = target ? Number(target.dataset.slotId) : null;
-      if (toId && toId !== current.fromId) onMove(current.fromId, toId);
-      suppressClick.current = true;
-      window.setTimeout(() => {
-        suppressClick.current = false;
-      }, 0);
-    }
-    endDrag();
+    if (!current) return;
+    const target = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>("[data-slot-id]");
+    const toId = target ? Number(target.dataset.slotId) : null;
+    if (toId && toId !== current.fromId) onMove(current.fromId, toId);
+    updateDrag(null);
   };
 
-  const handleClick = (eventId: number, roleId: number, slotIndex: number) => {
-    if (suppressClick.current) {
-      suppressClick.current = false;
-      return;
-    }
-    onSelect(eventId, roleId, slotIndex);
-  };
+  const endDrag = () => updateDrag(null);
 
   return (
     <div className="divide-y divide-line md:hidden">
@@ -868,21 +814,14 @@ function MobileSchedule({
                 const dragging = drag?.fromId === slot.id;
                 const target = drag?.overId === slot.id;
                 return (
-                  <button
+                  <div
                     key={slot.id}
-                    type="button"
                     data-mobile-slot
                     data-slot-id={slot.id}
                     data-dragging={dragging || undefined}
                     data-target={target || undefined}
-                    onPointerDown={(event) => handlePointerDown(event, slot)}
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={handlePointerUp}
-                    onPointerCancel={endDrag}
-                    onContextMenu={(event) => event.preventDefault()}
-                    onClick={() => handleClick(event.id, slot.role_id, slot.slot_index)}
                     className={cn(
-                      "flex min-h-11 touch-pan-y select-none items-center justify-between gap-3 rounded-[6px] border px-3 py-1.5 text-left transition-shadow",
+                      "relative flex min-h-11 select-none items-center rounded-[6px] border transition-shadow",
                       filled
                         ? "border-transparent"
                         : "border-dashed border-line-strong text-muted",
@@ -896,19 +835,43 @@ function MobileSchedule({
                         : undefined
                     }
                   >
-                    <span className="min-w-0">
-                      <span className={cn("block text-[12.5px]", filled ? "opacity-70" : "text-faint")}>
-                        {slot.role} {slot.slot_index}
+                    <button
+                      type="button"
+                      onClick={() => onSelect(event.id, slot.role_id, slot.slot_index)}
+                      className={cn(
+                        "flex min-w-0 flex-1 touch-pan-y items-center justify-between gap-3 px-3 py-1.5 text-left",
+                        filled && "pr-9",
+                      )}
+                    >
+                      <span className="min-w-0">
+                        <span className={cn("block text-[12.5px]", filled ? "opacity-70" : "text-faint")}>
+                          {slot.role} {slot.slot_index}
+                        </span>
+                        <span className="block truncate text-[14px] font-medium">
+                          {slot.member ?? "Vaga aberta"}
+                        </span>
                       </span>
-                      <span className="block truncate text-[14px] font-medium">
-                        {slot.member ?? "Vaga aberta"}
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {slot.pinned ? <Pin size={11} className="opacity-70" /> : null}
+                        {conflict ? <AlertTriangle size={12} className="text-danger" /> : null}
                       </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      {slot.pinned ? <Pin size={11} className="opacity-70" /> : null}
-                      {conflict ? <AlertTriangle size={12} className="text-danger" /> : null}
-                    </span>
-                  </button>
+                    </button>
+                    {filled ? (
+                      <button
+                        type="button"
+                        data-drag-handle
+                        aria-label={`Arrastar ${slot.member} de ${slot.role}`}
+                        onPointerDown={(event) => handlePointerDown(event, slot)}
+                        onPointerMove={handlePointerMove}
+                        onPointerUp={handlePointerUp}
+                        onPointerCancel={endDrag}
+                        onContextMenu={(event) => event.preventDefault()}
+                        className="absolute right-0.5 top-0.5 flex h-7 w-7 touch-none items-center justify-center rounded-[4px] opacity-60 active:bg-black/10"
+                      >
+                        <GripVertical size={14} />
+                      </button>
+                    ) : null}
+                  </div>
                 );
               })}
             </div>
