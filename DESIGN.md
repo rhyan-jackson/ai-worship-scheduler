@@ -4,7 +4,7 @@ Contrato visual do app local de escala. Dark only. Ferramenta de trabalho, não 
 
 ## Direção
 
-Referência: `auto.sh`. Superfícies near-black, bordas hairline, tipografia grotesca com monoespaçada para números, hierarquia alta. A densidade é de painel operacional: linhas de tabela de 40 a 44px, controles de 32px, respiro curto e consistente.
+Referência: `auto.sh`. Superfícies near-black, bordas hairline, tipografia grotesca com números tabulares, hierarquia alta. A densidade é de painel operacional: linhas de tabela de 40 a 44px, controles de 32px, respiro curto e consistente.
 
 ## Tokens
 
@@ -33,7 +33,7 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 
 - Interface: **Source Sans 3** (fallback `ui-sans-serif`, `system-ui`).
 - Títulos e nome do período: **Bricolage Grotesque**, tracking -0.025em.
-- Números, datas, ids e atalhos: **IBM Plex Mono**.
+- Números, datas, ids e atalhos: **Source Sans 3** com `font-variant-numeric: tabular-nums`. Sem fonte mono.
 - Escala: 12, 13, 14, 16, 24px. Corpo em 13,5px; tabela em 12 a 13px; metadados em 12px. Mínimo absoluto de 12px.
 - Peso: 400 normal, 500 ênfase, 600 títulos. Sem 700 exceto no nome da igreja do PDF.
 - Linha: 1.4 no corpo, 1.2 em títulos.
@@ -63,11 +63,11 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 - Ícone: 32x32, sem fundo até hover.
 - Input: 32px, borda hairline, foco accent de 1px e ring suave.
 - Campo de data: texto com máscara `dd/mm/aaaa` e botão de calendário de 32px.
-- Calendário: popover de 268px em `surface-raised`, células de 32px, dia em IBM Plex Mono,
+- Calendário: popover de 268px em `surface-raised`, células de 32px, dia em Source Sans 3 com números tabulares,
   hoje com ponto accent, selecionado com fundo accent, fora do intervalo a 40% e não clicável.
 - Data avulsa: borda esquerda `info` na lista e badge "avulsa"; data mantida por pino usa
   badge "mantida" em `warning`.
-- Etapa da trilha: círculo de 22px, conector de 16px, número em mono. Concluída enche o
+- Etapa da trilha: círculo de 22px, conector de 16px, número em tabular nums. Concluída enche o
   círculo de accent com check escuro; pendente fica em borda hairline; erro usa `danger`.
 - Um único lugar para publicar e exportar: a etapa Publicar. A Escala só leva até ela.
 - Publicações é uma página da base, com PDF, PNG e CSV gerados sob demanda. "Ver escala
@@ -91,6 +91,7 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 - Nada de hero, vidro, gradiente decorativo, ilustração ou cartão com sombra pesada.
 - Nenhum hex fora dos tokens, exceto cores de membro.
 - Copy em pt-BR, datas em `DD/MM/YYYY`.
+- Sem fonte mono. Números e datas alinham com `tabular-nums` na própria Source Sans 3.
 
 ## PDF e PNG
 
