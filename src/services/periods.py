@@ -237,11 +237,14 @@ def _desired_events(
             raise ValueError(f"A data avulsa {day:%d/%m/%Y} precisa estar dentro do período.")
         name = (extra.get("name") or "").strip() or None
         template_id = extra.get("template_id")
+        origin = extra.get("origin") or "extra"
+        if origin not in {"extra", "kept"}:
+            raise ValueError(f"Origem inválida na data de {day:%d/%m/%Y}.")
         if template_id is not None and template_ids is not None and template_id not in template_ids:
             raise ValueError(f"Modelo inválido na data avulsa {day:%d/%m/%Y}.")
         if not template_id and not name:
             raise ValueError(f"Dê um nome para a data avulsa de {day:%d/%m/%Y}.")
-        desired[day] = (template_id, name, "extra")
+        desired[day] = (template_id, name, origin)
     return desired
 
 

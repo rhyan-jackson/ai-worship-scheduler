@@ -77,10 +77,18 @@ def get_publication_pdf(period_id: int, session: SessionDep):
     from fastapi import HTTPException
     from fastapi.responses import FileResponse
 
+    from src.services.common import now_utc
+    from src.services.export import render_period
+
     period = session.get(Period, period_id)
-    path = period.publication.pdf_path if period and period.publication else None
+    if not period or not period.publication:
+        raise HTTPException(status_code=404, detail="Período não publicado.")
+    path = period.publication.pdf_path
     if not path or not Path(path).exists():
-        raise HTTPException(status_code=404, detail="PDF ainda não gerado.")
+        path = render_period(session, period_id)["pdf"]
+        period.publication.pdf_path = path
+        period.publication.rendered_at = now_utc()
+        session.flush()
     return FileResponse(path, media_type="application/pdf", filename=Path(path).name)
 
 
@@ -89,8 +97,16 @@ def get_publication_png(period_id: int, session: SessionDep):
     from fastapi import HTTPException
     from fastapi.responses import FileResponse
 
+    from src.services.common import now_utc
+    from src.services.export import render_period
+
     period = session.get(Period, period_id)
-    path = period.publication.png_path if period and period.publication else None
+    if not period or not period.publication:
+        raise HTTPException(status_code=404, detail="Período não publicado.")
+    path = period.publication.png_path
     if not path or not Path(path).exists():
-        raise HTTPException(status_code=404, detail="PNG ainda não gerado.")
+        path = render_period(session, period_id)["png"]
+        period.publication.png_path = path
+        period.publication.rendered_at = now_utc()
+        session.flush()
     return FileResponse(path, media_type="image/png", filename=Path(path).name)

@@ -19,6 +19,7 @@ class EventExtra(BaseModel):
     date: date
     template_id: int | None = None
     name: str | None = None
+    origin: str | None = None
 
 
 class PeriodUpdate(BaseModel):

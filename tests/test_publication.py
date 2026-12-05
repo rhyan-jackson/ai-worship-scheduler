@@ -248,3 +248,24 @@ def test_old_history_outside_the_window_does_not_block_publish(app_env):
         )
         session.flush()
         assert _publish_violations(session, current) == []
+
+
+def test_pdf_and_png_are_generated_on_demand(client, seeded):
+    from src.db.models import Period
+
+    with session_scope() as session:
+        period = session.scalar(select(Period).where(Period.label == "Novembro 2026"))
+        assert period.publication.pdf_path is None
+
+    pdf = client.get(f"/api/publications/{period.id}/pdf")
+    assert pdf.status_code == 200
+    assert pdf.content[:4] == b"%PDF"
+
+    png = client.get(f"/api/publications/{period.id}/png")
+    assert png.status_code == 200
+    assert png.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+    with session_scope() as session:
+        publication = session.scalar(select(Publication))
+        assert publication.pdf_path and publication.png_path
+        assert publication.rendered_at is not None
