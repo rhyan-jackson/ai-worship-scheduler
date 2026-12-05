@@ -21,8 +21,8 @@ test("review packet screenshots", async ({ page }) => {
     ["/equipe", "04-equipe-1440.png"],
     ["/modelos", "05-modelos-1440.png"],
     ["/publicacoes", "06-publicacoes-1440.png"],
-    ["/publicar", "06-publicar-1440.png"],
-    ["/ferramentas", "07-ferramentas-1440.png"],
+    ["/publicar", "07-publicar-1440.png"],
+    ["/ferramentas", "08-ferramentas-1440.png"],
   ]) {
     await page.goto(route);
     await page.waitForTimeout(300);
@@ -32,15 +32,10 @@ test("review packet screenshots", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/");
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/08-escala-1024.png` });
+  await page.screenshot({ path: `${OUT}/09-escala-1024.png` });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/09-mobile-390.png` });
-
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/publicar");
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/10-publicar-1440.png` });
+  await page.screenshot({ path: `${OUT}/10-mobile-390.png` });
 });

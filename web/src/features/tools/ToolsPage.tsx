@@ -131,7 +131,7 @@ export function ToolsPage() {
               <Input value={churchSubtitle} onChange={(event) => setChurchSubtitle(event.target.value)} />
             </Field>
             <Field
-              label="Continuidade padrão"
+              label="Evitar repetição padrão"
               hint="Quanto o solver evita repetir a mesma pessoa em cultos seguidos."
             >
               <Select value={continuity} onChange={(event) => setContinuity(event.target.value)}>

@@ -34,6 +34,15 @@ import type { ScheduleEvent } from "../../types";
 
 const WEEKDAY_SHORT = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 
+const periodModeKey = (id: number) => `escala:period-mode:${id}`;
+
+type PeriodMode = "duration" | "range";
+
+function storedPeriodMode(id: number): PeriodMode {
+  const value = localStorage.getItem(periodModeKey(id));
+  return value === "duration" || value === "range" ? value : "range";
+}
+
 type Extra = { date: string; template_id: number | null; name: string; origin: "extra" | "kept" };
 
 type DraftPayload = {
@@ -95,7 +104,7 @@ export function PeriodPage() {
   const desktop = useMediaQuery("(min-width: 1024px)");
 
   const [label, setLabel] = useState("");
-  const [mode, setMode] = useState<"duration" | "range">("range");
+  const [mode, setMode] = useState<PeriodMode>("range");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [duration, setDuration] = useState(30);
@@ -141,7 +150,7 @@ export function PeriodPage() {
     setStart(period.start_date);
     setEnd(period.end_date);
     setDuration(Math.max(1, diffDays(period.start_date, period.end_date)));
-    setMode("range");
+    setMode(storedPeriodMode(period.id));
     setRecurrence(
       Object.fromEntries(
         Object.entries(period.recurrence ?? {}).map(([key, value]) => [Number(key), Number(value)]),
@@ -346,9 +355,11 @@ export function PeriodPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (body: { label: string; start_date: string; end_date: string }) =>
-      api.createPeriod(body),
-    onSuccess: async (result) => {
+    mutationFn: (body: { label: string; start_date: string; end_date: string; mode: PeriodMode }) =>
+      api.createPeriod({ label: body.label, start_date: body.start_date, end_date: body.end_date }),
+    onSuccess: async (result, variables) => {
+      localStorage.setItem(periodModeKey(result.id), variables.mode);
+      setMode(variables.mode);
       setCreateOpen(false);
       initialized.current = null;
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
@@ -543,8 +554,8 @@ export function PeriodPage() {
             >
               <Check size={14} /> {saveMutation.isPending ? "Salvando…" : "Salvar"}
             </Button>
-            <Button variant="ghost" onClick={() => guardNavigation(() => navigate("/equipe"))}>
-              Equipe <ArrowRight size={14} />
+            <Button variant="secondary" onClick={() => guardNavigation(() => navigate("/equipe"))}>
+              Próximo: Equipe <ArrowRight size={14} />
             </Button>
           </>
         }
@@ -572,7 +583,11 @@ export function PeriodPage() {
               aria-label="Modo de intervalo"
               className="h-7 w-[132px] text-[12px]"
               value={mode}
-              onChange={(event) => setMode(event.target.value as "duration" | "range")}
+              onChange={(event) => {
+                const next = event.target.value as PeriodMode;
+                setMode(next);
+                if (periodId) localStorage.setItem(periodModeKey(periodId), next);
+              }}
             >
               <option value="range">Ponto a ponto</option>
               <option value="duration">Por duração</option>
@@ -829,17 +844,24 @@ export function PeriodPage() {
           <summary className="cursor-pointer px-4 py-2.5 text-[13px] font-semibold">
             Ajustes do solver
           </summary>
-          <div className="flex flex-col gap-3 border-t border-line p-4">
-            <Switch
-              checked={fullParticipation}
-              onCheckedChange={setFullParticipation}
-              label="Todos servem pelo menos uma vez no período"
-            />
-            <Field
-              label="Continuidade"
-              hint="Alta evita a mesma pessoa em cultos seguidos; baixa permite repetir."
-            >
+          <div className="divide-y divide-line border-t border-line">
+            <div className="px-4 py-3">
+              <Switch
+                checked={fullParticipation}
+                onCheckedChange={setFullParticipation}
+                label="Todos servem pelo menos uma vez no período"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-4 px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-[13px] text-muted">Evitar repetição</p>
+                <p className="mt-0.5 text-[12px] text-faint">
+                  Alta evita a mesma pessoa em cultos seguidos; baixa permite repetir.
+                </p>
+              </div>
               <Select
+                aria-label="Evitar repetição"
+                className="h-8 w-[132px] shrink-0 text-[12px]"
                 value={continuity}
                 onChange={(event) => setContinuity(event.target.value as "low" | "medium" | "high")}
               >
@@ -847,11 +869,11 @@ export function PeriodPage() {
                 <option value="medium">Média</option>
                 <option value="high">Alta</option>
               </Select>
-            </Field>
-            <p className="text-[12px] text-faint">
-              Cada pessoa tem um limite próprio de escalas a cada 30 dias, definido na Equipe.
-            </p>
+            </div>
           </div>
+          <p className="border-t border-line px-4 py-2.5 text-[12px] text-faint">
+            Cada pessoa tem um limite próprio de escalas a cada 30 dias, definido na Equipe.
+          </p>
         </details>
 
         <details className="panel border-danger/20">
@@ -1113,7 +1135,7 @@ function CreatePeriodDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   pending: boolean;
-  onCreate: (body: { label: string; start_date: string; end_date: string }) => void;
+  onCreate: (body: { label: string; start_date: string; end_date: string; mode: PeriodMode }) => void;
 }) {
   const today = isoDate(new Date());
   const [mode, setMode] = useState<"duration" | "range">("duration");
@@ -1150,7 +1172,7 @@ function CreatePeriodDialog({
             variant="primary"
             disabled={!ready || pending}
             onClick={() =>
-              onCreate({ label: label.trim(), start_date: start, end_date: effectiveEnd })
+              onCreate({ label: label.trim(), start_date: start, end_date: effectiveEnd, mode })
             }
           >
             {pending ? "Criando…" : "Criar período"}
@@ -1211,7 +1233,7 @@ function CreatePeriodDialog({
           )}
         </div>
         <p className="text-[12px] text-faint">
-          A recorrência semanal começa vazia. Você escolhe os dias depois de criar.
+          O período nasce sem datas. Na próxima tela, marque em Recorrência semanal os dias que têm culto.
         </p>
       </div>
     </DialogShell>

@@ -111,7 +111,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn("h-8 w-full px-2 text-[13px]", className)} {...props}>
+    <select className={cn("h-8 w-full cursor-pointer py-0 pl-2 pr-7 text-[13px]", className)} {...props}>
       {children}
     </select>
   );
@@ -162,13 +162,14 @@ export function Switch({
   disabled?: boolean;
 }) {
   return (
-    <label className="flex items-center gap-2.5 text-[13px]">
+    <label className="flex w-full items-center justify-between gap-4 text-[13px]">
+      <span className="text-muted">{label}</span>
       <SwitchPrimitive.Root
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
         className={cn(
-          "relative h-5 w-9 rounded-full border transition-colors",
+          "relative h-5 w-9 shrink-0 rounded-full border transition-colors",
           checked ? "border-accent bg-accent/30" : "border-line-strong bg-sunken",
         )}
       >
@@ -179,7 +180,6 @@ export function Switch({
           )}
         />
       </SwitchPrimitive.Root>
-      <span className="text-muted">{label}</span>
     </label>
   );
 }

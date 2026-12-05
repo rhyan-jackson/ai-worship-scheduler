@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  ExternalLink,
+  Eye,
   FileImage,
   FileText,
   History,
@@ -8,9 +8,7 @@ import {
   Table2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { usePublications } from "../../app/queries";
-import { usePeriod } from "../../app/period-context";
 import { PageHeader } from "../../components/PageHeader";
 import {
   Badge,
@@ -27,8 +25,6 @@ import type { Publication } from "../../types";
 
 export function PublicationsPage() {
   const { data: publications, isLoading } = usePublications();
-  const { setPeriodId } = usePeriod();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [detail, setDetail] = useState<Publication | null>(null);
@@ -47,11 +43,6 @@ export function PublicationsPage() {
     onError: (error: Error) =>
       toast.push({ title: "Falha ao despublicar", description: error.message, tone: "error" }),
   });
-
-  const openSchedule = (periodId: number) => {
-    setPeriodId(periodId);
-    navigate("/");
-  };
 
   if (isLoading) return <div className="p-6"><Spinner /></div>;
 
@@ -92,8 +83,8 @@ export function PublicationsPage() {
                     <span className="num rounded-[4px] border border-line bg-sunken px-2 py-1 text-[12px] text-muted">
                       {publication.filled}/{publication.total} vagas
                     </span>
-                    <Button size="sm" variant="secondary" onClick={() => openSchedule(publication.period_id)}>
-                      Abrir escala
+                    <Button size="sm" variant="secondary" onClick={() => setDetail(publication)}>
+                      <Eye size={13} /> Ver escala publicada
                     </Button>
                   </div>
                 </div>
@@ -120,9 +111,6 @@ export function PublicationsPage() {
                   >
                     <Table2 size={13} /> CSV
                   </a>
-                  <Button size="sm" variant="ghost" onClick={() => setDetail(publication)}>
-                    <ExternalLink size={13} /> Detalhes
-                  </Button>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -169,9 +157,11 @@ function PublicationDetail({
     <DialogShell
       open={Boolean(publication)}
       onOpenChange={onOpenChange}
-      title={publication?.label ?? "Publicação"}
+      title="Escala publicada"
       description={
-        publication ? `${formatDate(publication.start_date)} a ${formatDate(publication.end_date)}` : undefined
+        publication
+          ? `${publication.label} · ${formatDate(publication.start_date)} a ${formatDate(publication.end_date)}`
+          : undefined
       }
       width="xl"
     >

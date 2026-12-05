@@ -325,11 +325,11 @@ export function SchedulePage() {
                   <Redo2 size={14} />
                 </Button>
               </div>
-              <Button variant="secondary" onClick={() => navigate("/publicar")}>
-                Próximo: Publicar <ArrowRight size={14} />
-              </Button>
               <Button variant="primary" onClick={() => solveMutation.mutate()} disabled={Boolean(jobId)}>
                 <Play size={14} /> {jobId ? "Resolvendo…" : "Resolver"}
+              </Button>
+              <Button variant="secondary" onClick={() => navigate("/publicar")}>
+                Próximo: Publicar <ArrowRight size={14} />
               </Button>
             </>
           ) : null
@@ -670,7 +670,7 @@ function SolveBanner({
             onClick={() => navigate("/publicar")}
             className="mt-1.5 inline-flex items-center gap-1 text-[12px] text-accent hover:underline"
           >
-            Próximo: publicar <ArrowRight size={12} />
+            Próximo: Publicar <ArrowRight size={12} />
           </button>
         ) : null}
       </div>
@@ -833,7 +833,7 @@ function SlotInspector({
 
         <div className="rounded-[6px] border border-line bg-sunken p-2.5">
           <p className="flex items-center gap-1.5 text-[12px] text-faint">
-            <History size={11} /> Continuidade
+            <History size={11} /> Escalas anteriores
           </p>
           <p className="mt-1 text-[12px] text-muted">
             {schedule.continuity.previous_period

@@ -15,7 +15,7 @@ test("resolve and pin a slot", async ({ page }) => {
 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(/Continuidade/)).toBeVisible();
+  await expect(dialog.getByText(/Escalas anteriores/)).toBeVisible();
 
   await dialog.getByRole("button", { name: /Fixar escolha/ }).click();
   await expect(dialog.getByRole("button", { name: /Desafixar/ })).toBeVisible();
@@ -36,6 +36,16 @@ test("publish and export the period", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Baixar PDF/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Baixar PNG/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Baixar CSV/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "Publicações" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Publicações" })).toBeVisible();
+  const historyUrl = page.url();
+  await page.getByRole("button", { name: /Ver escala publicada/ }).first().click();
+  const preview = page.getByRole("dialog");
+  await expect(preview.getByRole("heading", { name: "Escala publicada" })).toBeVisible();
+  await expect(preview.getByText(/Prévia gerada/)).toBeVisible();
+  await page.getByRole("button", { name: "Fechar" }).first().click();
+  await expect(page).toHaveURL(historyUrl);
 });
 
 test("period draft: recurrence, avulsa date and save", async ({ page }) => {
@@ -196,6 +206,9 @@ test("new period starts today and begins with empty recurrence", async ({ page }
   await dialog.getByRole("button", { name: "Criar período" }).click();
   await expect(page.getByText("Período criado")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("Nenhuma data ainda")).toBeVisible();
+  await expect(page.getByLabel("Modo de intervalo")).toHaveValue("duration");
+  await page.reload();
+  await expect(page.getByLabel("Modo de intervalo")).toHaveValue("duration");
 
   await page.getByText("Zona de risco").click();
   await page.getByRole("button", { name: "Excluir período" }).click();

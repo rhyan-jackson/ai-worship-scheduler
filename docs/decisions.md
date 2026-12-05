@@ -237,3 +237,35 @@ Contexto: editar cada vaga pelo inspetor é lento para trocas simples.
 Decisão: células preenchidas podem ser arrastadas. Soltar sobre outra pessoa troca as duas; soltar em vaga vazia move. O servidor valida papel, indisponibilidade, dia e limite como na edição manual.
 
 Consequências: troca rápida sem abrir o inspetor. O erro continua aparecendo em toast quando o movimento é inválido.
+
+## 2026-12-05 - Publicação abre em leitura, não no fluxo
+
+Contexto: "Abrir escala" em Publicações trocava o período atual e devolvia o usuário ao fluxo de edição, misturando histórico com trabalho em andamento.
+
+Decisão: "Ver escala publicada" abre a prévia somente leitura da publicação, com datas, eventos e escalas, sem trocar o período atual. PDF, PNG e CSV continuam na mesma linha. Editar o período continua sendo uma ação explícita na aba Período.
+
+Consequências: o histórico não sequestra o contexto; a prévia mostra o que foi publicado e o fluxo segue separado.
+
+## 2026-12-05 - Modo do intervalo lembrado por período
+
+Contexto: criar um período por duração e reabrir mostrava "ponto a ponto".
+
+Decisão: o modo escolhido na criação é guardado por período no navegador e restaurado ao abrir. O intervalo continua sendo a fonte da verdade; o modo é só a forma de edição.
+
+Consequências: a tela de criação e a de edição contam a mesma história.
+
+## 2026-12-05 - Próximo passo no canto direito
+
+Contexto: o botão da próxima etapa mudava de posição e de estilo entre Período, Equipe e Escala.
+
+Decisão: em todas as etapas o próximo passo é o último botão da barra, com o rótulo "Próximo: ..." e variante secundária.
+
+Consequências: o olho encontra a saída no mesmo lugar.
+
+## 2026-12-05 - Nomes explícitos no solver e no inspetor
+
+Contexto: "Continuidade" não dizia o que o controle fazia.
+
+Decisão: o peso do solver passa a se chamar "Evitar repetição" (e "Evitar repetição padrão" em Ferramentas). O bloco do inspetor que lista a publicação anterior e as últimas escalas passa a se chamar "Escalas anteriores".
+
+Consequências: o rótulo descreve o efeito, não a abstração.

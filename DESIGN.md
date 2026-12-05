@@ -69,9 +69,10 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 - Etapa da trilha: círculo de 22px, conector de 16px, número em mono. Concluída enche o
   círculo de accent com check escuro; pendente fica em borda hairline; erro usa `danger`.
 - Um único lugar para publicar e exportar: a etapa Publicar. A Escala só leva até ela.
-- Publicações é uma página da base, com PDF, PNG e CSV gerados sob demanda.
-- Cada página termina com uma saída clara para a próxima etapa ("Equipe →", "Escala →",
-  "Próximo: Publicar").
+- Publicações é uma página da base, com PDF, PNG e CSV gerados sob demanda. "Ver escala
+  publicada" abre a prévia somente leitura, sem trocar o período atual.
+- Cada etapa termina com a saída para a próxima no mesmo lugar: último botão da barra,
+  variante secundária, rótulo "Próximo: ...".
 - Data ajustada individualmente carrega a marca "ajustada" e sobrevive à remoção do dia da semana.
 - A grade de indisponibilidade rola nos dois eixos e mantém cabeçalho e coluna de membro fixos.
 - Badge: 20px de altura, 4px de raio, ícone + texto.
