@@ -31,9 +31,9 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 
 ## Tipografia
 
-- Interface: **Instrument Sans** (fallback `ui-sans-serif`, `system-ui`).
+- Interface: **Source Sans 3** (fallback `ui-sans-serif`, `system-ui`).
 - Títulos e nome do período: **Bricolage Grotesque**, tracking -0.025em.
-- Números, datas, ids e atalhos: **JetBrains Mono**.
+- Números, datas, ids e atalhos: **IBM Plex Mono**.
 - Escala: 12, 13, 14, 16, 24px. Corpo em 13,5px; tabela em 12 a 13px; metadados em 12px. Mínimo absoluto de 12px.
 - Peso: 400 normal, 500 ênfase, 600 títulos. Sem 700 exceto no nome da igreja do PDF.
 - Linha: 1.4 no corpo, 1.2 em títulos.
@@ -63,7 +63,7 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 - Ícone: 32x32, sem fundo até hover.
 - Input: 32px, borda hairline, foco accent de 1px e ring suave.
 - Campo de data: texto com máscara `dd/mm/aaaa` e botão de calendário de 32px.
-- Calendário: popover de 268px em `surface-raised`, células de 32px, dia em JetBrains Mono,
+- Calendário: popover de 268px em `surface-raised`, células de 32px, dia em IBM Plex Mono,
   hoje com ponto accent, selecionado com fundo accent, fora do intervalo a 40% e não clicável.
 - Data avulsa: borda esquerda `info` na lista e badge "avulsa"; data mantida por pino usa
   badge "mantida" em `warning`.
