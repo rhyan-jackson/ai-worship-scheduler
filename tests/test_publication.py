@@ -88,9 +88,7 @@ def test_publish_window_is_rolling_not_period_total(app_env):
     with session_scope() as session:
         role = Role(name="Vocal")
         template = Template(name="Culto")
-        member = Member(
-            name="Ana", name_key="ana", color="#cccccc", max_shifts=4, active=True
-        )
+        member = Member(name="Ana", name_key="ana", color="#cccccc", max_shifts=4, active=True)
         session.add_all([role, template, member])
         session.flush()
         member.roles = [role]
@@ -103,14 +101,14 @@ def test_publish_window_is_rolling_not_period_total(app_env):
         first = date(2026, 1, 4)
         for index in range(6):
             event = Event(
-                period_id=period.id, date=first + timedelta(days=21 * index), template_id=template.id
+                period_id=period.id,
+                date=first + timedelta(days=21 * index),
+                template_id=template.id,
             )
             session.add(event)
             session.flush()
             session.add(
-                Assignment(
-                    event_id=event.id, role_id=role.id, slot_index=1, member_id=member.id
-                )
+                Assignment(event_id=event.id, role_id=role.id, slot_index=1, member_id=member.id)
             )
         session.flush()
         assert _publish_violations(session, period) == []
@@ -122,9 +120,7 @@ def test_publish_window_is_rolling_not_period_total(app_env):
             session.add(event)
             session.flush()
             session.add(
-                Assignment(
-                    event_id=event.id, role_id=role.id, slot_index=1, member_id=member.id
-                )
+                Assignment(event_id=event.id, role_id=role.id, slot_index=1, member_id=member.id)
             )
         session.flush()
         session.expire(period, ["events"])
@@ -269,3 +265,46 @@ def test_pdf_and_png_are_generated_on_demand(client, seeded):
         publication = session.scalar(select(Publication))
         assert publication.pdf_path and publication.png_path
         assert publication.rendered_at is not None
+
+
+def test_download_rebuilds_the_document_after_an_edit(client, seeded):
+    from itertools import combinations
+
+    with session_scope() as session:
+        period = session.scalar(select(Period).where(Period.label == "Novembro 2026"))
+        period_id = period.id
+
+    first = client.get(f"/api/publications/{period_id}/pdf")
+    assert first.status_code == 200
+
+    schedule = client.get(f"/api/periods/{period_id}/schedule").json()
+    pair = None
+    for event in schedule["events"]:
+        filled = [slot for slot in event["slots"] if slot["member_id"]]
+        for source, target in combinations(filled, 2):
+            if source["role_id"] == target["role_id"]:
+                pair = (source, target)
+                break
+        if pair:
+            break
+    assert pair, "o seed precisa de duas vagas preenchidas do mesmo papel"
+
+    moved = client.post(
+        "/api/assignments/move",
+        json={"from_id": pair[0]["id"], "to_id": pair[1]["id"]},
+    )
+    assert moved.status_code == 200, moved.text
+
+    with session_scope() as session:
+        publication = session.scalar(select(Publication).where(Publication.period_id == period_id))
+        assert publication.rendered_at is not None
+        assert publication.updated_at > publication.rendered_at
+
+    second = client.get(f"/api/publications/{period_id}/pdf")
+    assert second.status_code == 200
+    assert second.content != first.content
+
+    with session_scope() as session:
+        publication = session.scalar(select(Publication).where(Publication.period_id == period_id))
+        assert publication.rendered_at is not None
+        assert publication.rendered_at >= publication.updated_at
