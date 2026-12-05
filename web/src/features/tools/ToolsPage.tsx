@@ -120,8 +120,8 @@ export function ToolsPage() {
       <div className="grid gap-4 px-4 py-4 lg:grid-cols-2 lg:px-6">
         <section className="panel">
           <div className="border-b border-line px-4 py-2.5">
-            <h2 className="text-[13px] font-semibold">Identidade e padrões</h2>
-            <p className="mt-0.5 text-[12px] text-faint">Usados no PDF, no PNG e ao criar novos períodos.</p>
+            <h2 className="text-[14.5px] font-semibold">Identidade e padrões</h2>
+            <p className="mt-0.5 text-[13.5px] text-faint">Usados no PDF, no PNG e ao criar novos períodos.</p>
           </div>
           <div className="flex flex-col gap-3 p-4">
             <Field label="Nome da igreja">
@@ -149,8 +149,8 @@ export function ToolsPage() {
 
         <section className="panel">
           <div className="border-b border-line px-4 py-2.5">
-            <h2 className="text-[13px] font-semibold">Exportar CSV</h2>
-            <p className="mt-0.5 text-[12px] text-faint">Para conferir fora do app ou levar dados para outro banco.</p>
+            <h2 className="text-[14.5px] font-semibold">Exportar CSV</h2>
+            <p className="mt-0.5 text-[13.5px] text-faint">Para conferir fora do app ou levar dados para outro banco.</p>
           </div>
           <div className="flex flex-col gap-3 p-4">
             <div className="flex gap-2">
@@ -163,26 +163,26 @@ export function ToolsPage() {
               </Select>
               <a
                 href={`/api/csv/table/${table}`}
-                className="inline-flex h-8 shrink-0 items-center gap-2 rounded-[6px] border border-line bg-raised px-3 text-xs text-muted hover:text-ink"
+                className="inline-flex h-8 shrink-0 items-center gap-2 rounded-[6px] border border-line bg-raised px-3 text-[13.5px] text-muted hover:text-ink"
               >
                 <Download size={14} /> Baixar
               </a>
             </div>
             <a
               href="/api/csv/bundle"
-              className="flex items-center gap-2 rounded-[6px] border border-line bg-sunken px-3 py-2.5 text-[13px] hover:border-line-strong"
+              className="flex items-center gap-2 rounded-[6px] border border-line bg-sunken px-3 py-2.5 text-[14.5px] hover:border-line-strong"
             >
               <HardDriveDownload size={16} className="text-info" />
               <span className="flex-1">Pacote completo (ZIP)</span>
-              <span className="text-[12px] text-faint">todas as tabelas</span>
+              <span className="text-[13.5px] text-faint">todas as tabelas</span>
             </a>
           </div>
         </section>
 
         <section className="panel">
           <div className="border-b border-line px-4 py-2.5">
-            <h2 className="text-[13px] font-semibold">Importar CSV</h2>
-            <p className="mt-0.5 text-[12px] text-faint">Sempre mostra a prévia antes de aplicar. A importação roda em transação.</p>
+            <h2 className="text-[14.5px] font-semibold">Importar CSV</h2>
+            <p className="mt-0.5 text-[13.5px] text-faint">Sempre mostra a prévia antes de aplicar. A importação roda em transação.</p>
           </div>
           <div className="flex flex-col gap-3 p-4">
             <div className="grid grid-cols-2 gap-2">
@@ -203,12 +203,12 @@ export function ToolsPage() {
                   </Select>
                 </Field>
               ) : (
-                <div className="flex items-end pb-1 text-[12px] text-faint">
+                <div className="flex items-end pb-1 text-[13.5px] text-faint">
                   O arquivo precisa de period_label, datas, evento, papel e vaga.
                 </div>
               )}
             </div>
-            <label className="flex cursor-pointer items-center gap-2 rounded-[6px] border border-dashed border-line bg-sunken px-3 py-3 text-xs text-muted hover:border-line-strong">
+            <label className="flex cursor-pointer items-center gap-2 rounded-[6px] border border-dashed border-line bg-sunken px-3 py-3 text-[13.5px] text-muted hover:border-line-strong">
               <FileUp size={15} />
               <span className="flex-1 truncate">{file ? file.name : "Escolher arquivo CSV"}</span>
               <input
@@ -235,7 +235,7 @@ export function ToolsPage() {
             </div>
 
             {preview ? (
-              <div className="rounded-[6px] border border-line bg-sunken p-3 text-xs">
+              <div className="rounded-[6px] border border-line bg-sunken p-3 text-[13.5px]">
                 <div className="flex flex-wrap gap-2">
                   <Badge tone="info">{preview.rows} linhas</Badge>
                   {preview.kind === "publication" ? (
@@ -252,7 +252,7 @@ export function ToolsPage() {
                   <p className="mt-2 text-danger">Colunas ausentes: {preview.missing.join(", ")}</p>
                 ) : null}
                 {preview.sample ? (
-                  <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-all text-[12px] text-muted scroll-thin">
+                  <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-all text-[13.5px] text-muted scroll-thin">
                     {JSON.stringify(preview.sample, null, 2)}
                   </pre>
                 ) : null}
@@ -264,8 +264,8 @@ export function ToolsPage() {
         <section className="panel">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <div>
-              <h2 className="text-[13px] font-semibold">Banco e backups</h2>
-              <p className="mt-0.5 text-[12px] text-faint">Backup automático antes de publicar, importar e restaurar.</p>
+              <h2 className="text-[14.5px] font-semibold">Banco e backups</h2>
+              <p className="mt-0.5 text-[13.5px] text-faint">Backup automático antes de publicar, importar e restaurar.</p>
             </div>
             <Button size="sm" variant="secondary" onClick={() => backupMutation.mutate()} disabled={backupMutation.isPending}>
               <DatabaseBackup size={14} /> Backup agora
@@ -274,12 +274,12 @@ export function ToolsPage() {
           <div className="p-4">
             <div className="flex max-h-56 flex-col gap-1 overflow-auto scroll-thin">
               {(backups ?? []).length === 0 ? (
-                <p className="text-xs text-muted">Nenhum backup ainda.</p>
+                <p className="text-[13.5px] text-muted">Nenhum backup ainda.</p>
               ) : (
                 (backups ?? []).map((backup) => (
                   <div key={backup.name} className="flex items-center justify-between rounded-[6px] border border-line bg-sunken px-2.5 py-2">
-                    <span className="num text-[12px]">{backup.name}</span>
-                    <span className="text-[12px] text-faint">
+                    <span className="num text-[13.5px]">{backup.name}</span>
+                    <span className="text-[13.5px] text-faint">
                       {(backup.size / 1024).toFixed(0)} KB · {formatDateTime(backup.modified_at)}
                     </span>
                   </div>
@@ -287,7 +287,7 @@ export function ToolsPage() {
               )}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <label className="flex cursor-pointer items-center gap-2 rounded-[6px] border border-line bg-raised px-3 py-1.5 text-xs text-muted hover:text-ink">
+              <label className="flex cursor-pointer items-center gap-2 rounded-[6px] border border-line bg-raised px-3 py-1.5 text-[13.5px] text-muted hover:text-ink">
                 <RotateCcw size={13} /> Escolher banco para restaurar
                 <input
                   type="file"
@@ -299,16 +299,16 @@ export function ToolsPage() {
                   }}
                 />
               </label>
-              {restoreFile ? <span className="text-[12px] text-faint">{restoreFile.name}</span> : null}
+              {restoreFile ? <span className="text-[13.5px] text-faint">{restoreFile.name}</span> : null}
             </div>
           </div>
         </section>
 
         <section className="panel lg:col-span-2">
           <div className="border-b border-line px-4 py-2.5">
-            <h2 className="text-[13px] font-semibold">Sobre</h2>
+            <h2 className="text-[14.5px] font-semibold">Sobre</h2>
           </div>
-          <div className="grid gap-2 p-4 text-xs text-muted sm:grid-cols-3">
+          <div className="grid gap-2 p-4 text-[13.5px] text-muted sm:grid-cols-3">
             <p>Escala · versão 0.1.0</p>
             <p>SQLite local · {bootstrap?.periods.length ?? 0} períodos</p>
             <p>Impeccable v0.1.36 · detector local</p>

@@ -485,7 +485,7 @@ export function PeriodPage() {
   };
 
   if (loadingBootstrap || pendingPeriodId !== null) {
-    return <div className="p-6 text-xs text-muted">Carregando…</div>;
+    return <div className="p-6 text-[13.5px] text-muted">Carregando…</div>;
   }
 
   if (!periodId) {
@@ -500,14 +500,14 @@ export function PeriodPage() {
           }
         />
         {!desktop ? (
-          <div className="border-b border-warning/20 bg-warning/5 px-4 py-1.5 text-xs text-warning">
+          <div className="border-b border-warning/20 bg-warning/5 px-4 py-1.5 text-[13.5px] text-warning">
             Modo leitura no celular. Abra no desktop para criar um período.
           </div>
         ) : null}
         <div className="px-4 py-16 text-center">
           <CalendarPlus size={26} className="mx-auto text-faint" />
-          <p className="mt-3 text-sm font-medium">Nenhum período selecionado</p>
-          <p className="mt-1 text-xs text-muted">Crie um período para montar a escala.</p>
+          <p className="mt-3 text-[15px] font-medium">Nenhum período selecionado</p>
+          <p className="mt-1 text-[13.5px] text-muted">Crie um período para montar a escala.</p>
           <Button variant="primary" className="mt-4" onClick={() => setCreateOpen(true)} disabled={!desktop}>
             Criar período
           </Button>
@@ -523,7 +523,7 @@ export function PeriodPage() {
   }
 
   if (!period) {
-    return <div className="p-6 text-xs text-muted">Carregando…</div>;
+    return <div className="p-6 text-[13.5px] text-muted">Carregando…</div>;
   }
 
   const createCount = preview.create.length;
@@ -537,7 +537,7 @@ export function PeriodPage() {
           <>
             <Select
               aria-label="Período em edição"
-              className="h-8 w-[190px] text-[12px]"
+              className="h-8 w-[190px] text-[13.5px]"
               value={periodId ?? ""}
               onChange={(event) => {
                 const next = Number(event.target.value);
@@ -574,14 +574,14 @@ export function PeriodPage() {
       />
 
       {period.status === "published" ? (
-        <div className="flex items-center gap-2 border-b border-warning/25 bg-warning/5 px-4 py-2 text-xs text-warning lg:px-6">
+        <div className="flex items-center gap-2 border-b border-warning/25 bg-warning/5 px-4 py-2 text-[13.5px] text-warning lg:px-6">
           <CircleAlert size={14} />
           Publicado. Salvar atualiza o documento publicado.
         </div>
       ) : null}
 
       {!desktop ? (
-        <div className="border-b border-warning/20 bg-warning/5 px-4 py-1.5 text-xs text-warning">
+        <div className="border-b border-warning/20 bg-warning/5 px-4 py-1.5 text-[13.5px] text-warning">
           Modo leitura no celular. Abra no desktop para editar o período.
         </div>
       ) : null}
@@ -590,10 +590,10 @@ export function PeriodPage() {
         <fieldset disabled={!desktop} className="contents">
         <section className="panel">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-            <h2 className="text-[13px] font-semibold">Intervalo</h2>
+            <h2 className="text-[14.5px] font-semibold">Intervalo</h2>
             <Select
               aria-label="Modo de intervalo"
-              className="h-8 w-[132px] text-[12px]"
+              className="h-8 w-[132px] text-[13.5px]"
               value={mode}
               onChange={(event) => {
                 const next = event.target.value as PeriodMode;
@@ -646,8 +646,8 @@ export function PeriodPage() {
         <section className="panel">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <div>
-              <h2 className="text-[13px] font-semibold">Recorrência semanal</h2>
-              <p className="mt-0.5 text-[12px] text-faint">As datas abaixo saem daqui.</p>
+              <h2 className="text-[14.5px] font-semibold">Recorrência semanal</h2>
+              <p className="mt-0.5 text-[13.5px] text-faint">As datas abaixo saem daqui.</p>
             </div>
             <Button variant="ghost" size="sm" onClick={() => guardNavigation(() => navigate("/modelos"))}>
               Editar modelos <ArrowRight size={13} />
@@ -663,7 +663,7 @@ export function PeriodPage() {
                   aria-pressed={active}
                   onClick={() => toggleWeekday(weekday)}
                   className={cn(
-                    "h-8 rounded-[6px] border px-3 text-[12px] capitalize transition-colors",
+                    "h-8 rounded-[6px] border px-3 text-[13.5px] capitalize transition-colors",
                     active
                       ? "border-accent/50 bg-accent/10 text-accent"
                       : "border-line text-muted hover:border-line-strong hover:text-ink",
@@ -675,7 +675,7 @@ export function PeriodPage() {
             })}
           </div>
           {Object.keys(recurrence).length === 0 ? (
-            <p className="px-4 py-3 text-[12px] text-faint">
+            <p className="px-4 py-3 text-[13.5px] text-faint">
               Nenhum dia marcado. Sem dia da semana, a lista fica vazia mesmo com o intervalo definido.
             </p>
           ) : (
@@ -685,10 +685,10 @@ export function PeriodPage() {
                 .sort((a, b) => a.weekday - b.weekday)
                 .map((row) => (
                   <div key={row.weekday} className="flex items-center gap-2 px-4 py-2">
-                    <span className="w-[84px] text-[12px]">{weekdayName(row.weekday)}</span>
+                    <span className="w-[84px] text-[13.5px]">{weekdayName(row.weekday)}</span>
                     <Select
                       aria-label={`Modelo de ${weekdayName(row.weekday)}`}
-                      className="h-8 flex-1 text-xs"
+                      className="h-8 flex-1 text-[13.5px]"
                       value={row.templateId}
                       onChange={(event) =>
                         setRecurrence((current) => ({
@@ -721,8 +721,8 @@ export function PeriodPage() {
         <section className="panel overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
             <div>
-              <h2 className="text-[13px] font-semibold">Datas do período</h2>
-              <p className="mt-0.5 text-[12px] text-faint">
+              <h2 className="text-[14.5px] font-semibold">Datas do período</h2>
+              <p className="mt-0.5 text-[13.5px] text-faint">
                 {dates.length === 0
                   ? "Nenhuma data"
                   : createCount > 0
@@ -769,7 +769,7 @@ export function PeriodPage() {
                   </Select>
                 </Field>
               )}
-              <label className="flex items-center gap-2 text-[12px] text-muted sm:col-span-2">
+              <label className="flex items-center gap-2 text-[13.5px] text-muted sm:col-span-2">
                 <input
                   type="checkbox"
                   checked={newNoTemplate}
@@ -792,8 +792,8 @@ export function PeriodPage() {
           {dates.length === 0 ? (
             <div className="px-4 py-10 text-center">
               <CalendarPlus size={22} className="mx-auto text-faint" />
-              <p className="mt-3 text-sm font-medium">Nenhuma data ainda</p>
-              <p className="mx-auto mt-1 max-w-sm text-xs text-muted">
+              <p className="mt-3 text-[15px] font-medium">Nenhuma data ainda</p>
+              <p className="mx-auto mt-1 max-w-sm text-[13.5px] text-muted">
                 Marque um dia da semana acima. As datas aparecem aqui na hora, antes de salvar.
               </p>
               <Button variant="secondary" className="mt-3" onClick={markUsualWeekdays}>
@@ -809,7 +809,7 @@ export function PeriodPage() {
                 }, {}),
               ).map(([month, days]) => (
                 <div key={month}>
-                  <div className="flex items-center justify-between border-b border-line bg-sunken px-4 py-1.5 text-[12px] text-faint">
+                  <div className="flex items-center justify-between border-b border-line bg-sunken px-4 py-1.5 text-[13.5px] text-faint">
                     <span>{monthHeading(days[0]).replace(/^./, (char) => char.toUpperCase())}</span>
                     <span>{plural(days.length, "data", "datas")}</span>
                   </div>
@@ -830,15 +830,15 @@ export function PeriodPage() {
                             (target?.origin === "extra" || kept) && "border-l-2 border-l-info",
                           )}
                         >
-                          <span className="num w-[104px] shrink-0 text-[12px]">
+                          <span className="num w-[104px] shrink-0 text-[13.5px]">
                             {WEEKDAY_SHORT[weekdayIndex(day)].replace(/^./, (c) => c.toUpperCase())} ·{" "}
                             {formatDate(day).slice(0, 5)}
                           </span>
-                          <span className="min-w-0 flex-1 truncate text-[13px]">{selectedName(day)}</span>
+                          <span className="min-w-0 flex-1 truncate text-[14.5px]">{selectedName(day)}</span>
                           <span className="flex shrink-0 items-center gap-2">
                             {target?.origin === "extra" ? <Badge tone="info">avulsa</Badge> : null}
                             {target?.origin === "kept" || kept ? (
-                              <span className="text-[12px] text-warning">ajustada</span>
+                              <span className="text-[13.5px] text-warning">ajustada</span>
                             ) : null}
                             <ChevronRight size={13} className="text-faint" />
                           </span>
@@ -853,7 +853,7 @@ export function PeriodPage() {
         </section>
 
         <details className="panel">
-          <summary className="cursor-pointer px-4 py-2.5 text-[13px] font-semibold">
+          <summary className="cursor-pointer px-4 py-2.5 text-[14.5px] font-semibold">
             Ajustes do solver
           </summary>
           <div className="divide-y divide-line border-t border-line">
@@ -866,14 +866,14 @@ export function PeriodPage() {
             </div>
             <div className="flex items-center justify-between gap-4 px-4 py-3">
               <div className="min-w-0">
-                <p className="text-[13px] text-muted">Evitar repetição</p>
-                <p className="mt-0.5 text-[12px] text-faint">
+                <p className="text-[14.5px] text-muted">Evitar repetição</p>
+                <p className="mt-0.5 text-[13.5px] text-faint">
                   Alta evita a mesma pessoa em cultos seguidos; baixa permite repetir.
                 </p>
               </div>
               <Select
                 aria-label="Evitar repetição"
-                className="h-8 w-[132px] shrink-0 text-[12px]"
+                className="h-8 w-[132px] shrink-0 text-[13.5px]"
                 value={continuity}
                 onChange={(event) => setContinuity(event.target.value as "low" | "medium" | "high")}
               >
@@ -883,17 +883,17 @@ export function PeriodPage() {
               </Select>
             </div>
           </div>
-          <p className="border-t border-line px-4 py-2.5 text-[12px] text-faint">
+          <p className="border-t border-line px-4 py-2.5 text-[13.5px] text-faint">
             Cada pessoa tem um limite próprio de escalas a cada 30 dias, definido na Equipe.
           </p>
         </details>
 
         <details className="panel border-danger/20">
-          <summary className="cursor-pointer px-4 py-2.5 text-[13px] font-semibold text-danger">
+          <summary className="cursor-pointer px-4 py-2.5 text-[14.5px] font-semibold text-danger">
             Zona de risco
           </summary>
           <div className="border-t border-line p-4">
-            <p className="text-xs text-muted">
+            <p className="text-[13.5px] text-muted">
               Excluir apaga as datas e a escala deste período. Despublique antes se estiver publicado.
             </p>
             <Button variant="danger" className="mt-3" onClick={() => setDeleteOpen(true)}>
@@ -922,7 +922,7 @@ export function PeriodPage() {
         }
       >
         {!selected || (!selectedTarget && !selectedEvent) ? (
-          <p className="text-xs text-muted">Data fora da prévia.</p>
+          <p className="text-[13.5px] text-muted">Data fora da prévia.</p>
         ) : (
           <fieldset disabled={!desktop} className="contents">
           <div className="flex flex-col gap-4">
@@ -1015,7 +1015,7 @@ export function PeriodPage() {
                 )}
               </>
             ) : (
-              <p className="text-xs text-muted">
+              <p className="text-[13.5px] text-muted">
                 Esta data não está na recorrência nem nas avulsas, mas ficou porque tem pino ou troca
                 manual. Remover apaga a escala dela.
               </p>
@@ -1024,8 +1024,8 @@ export function PeriodPage() {
             {selectedEvent ? (
               <div className="flex flex-col gap-2 border-t border-line pt-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-[12px] font-medium">Vagas desta data</p>
-                  <span className="num text-[12px] text-faint">
+                  <p className="text-[13.5px] font-medium">Vagas desta data</p>
+                  <span className="num text-[13.5px] text-faint">
                     {Object.values(demandDraft).reduce((sum, row) => sum + row.max, 0)} vagas
                   </span>
                 </div>
@@ -1033,7 +1033,7 @@ export function PeriodPage() {
                   const draft = demandDraft[role.id] ?? { min: 0, max: 0 };
                   return (
                     <div key={role.id} className="grid grid-cols-[1fr_52px_52px] items-center gap-2">
-                      <span className="truncate text-[12px] text-muted">{role.name}</span>
+                      <span className="truncate text-[13.5px] text-muted">{role.name}</span>
                       <Input
                         aria-label={`Mínimo de ${role.name}`}
                         className="h-8 text-center"
@@ -1067,7 +1067,7 @@ export function PeriodPage() {
                     </div>
                   );
                 })}
-                <div className="flex items-center justify-between text-[12px] text-faint">
+                <div className="flex items-center justify-between text-[13.5px] text-faint">
                   <span>mínimo · máximo</span>
                   <Button
                     size="sm"
@@ -1080,7 +1080,7 @@ export function PeriodPage() {
                 </div>
               </div>
             ) : (
-              <p className="text-[12px] text-faint">
+              <p className="text-[13.5px] text-faint">
                 Salve o período para definir papéis e vagas desta data.
               </p>
             )}
@@ -1213,7 +1213,7 @@ function CreatePeriodDialog({
               aria-pressed={mode === value}
               onClick={() => setMode(value)}
               className={cn(
-                "h-8 rounded-[4px] border px-2 text-[12px] transition-colors",
+                "h-8 rounded-[4px] border px-2 text-[13.5px] transition-colors",
                 mode === value
                   ? "border-accent/50 bg-accent/10 text-accent"
                   : "border-line text-muted hover:text-ink",

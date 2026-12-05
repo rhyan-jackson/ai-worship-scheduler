@@ -95,10 +95,10 @@ export function DraftGuardProvider({ children }: { children: ReactNode }) {
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-40 bg-black/65" />
           <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[8px] border border-line bg-surface p-5 shadow-2xl">
-            <AlertDialog.Title className="text-sm font-semibold">
+            <AlertDialog.Title className="text-[15px] font-semibold">
               Sair sem salvar o período?
             </AlertDialog.Title>
-            <AlertDialog.Description className="mt-2 text-[13px] text-muted">
+            <AlertDialog.Description className="mt-2 text-[14.5px] text-muted">
               Há alterações no período que ainda não foram gravadas. Se sair agora, elas são
               descartadas.
             </AlertDialog.Description>

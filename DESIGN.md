@@ -34,7 +34,8 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 - Interface: **Source Sans 3** (fallback `ui-sans-serif`, `system-ui`).
 - Títulos e nome do período: **Bricolage Grotesque**, tracking -0.025em.
 - Números, datas, ids e atalhos: **Source Sans 3** com `font-variant-numeric: tabular-nums`. Sem fonte mono.
-- Escala: 12, 13, 14, 16, 24px. Corpo em 13,5px; tabela em 12 a 13px; metadados em 12px. Mínimo absoluto de 12px.
+- Escala: 13,5, 14,5, 15, 16,5 e 22px. Corpo em 15px; tabela e metadados em
+  13,5px; controles em 14,5px; títulos de página em 22px. Mínimo absoluto de 13,5px.
 - Peso: 400 normal, 500 ênfase, 600 títulos. Sem 700 exceto no nome da igreja do PDF.
 - Linha: 1.4 no corpo, 1.2 em títulos.
 

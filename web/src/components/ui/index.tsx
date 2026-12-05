@@ -33,8 +33,8 @@ const buttonVariants: Record<ButtonVariant, string> = {
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: "h-8 px-2.5 text-xs gap-2",
-  md: "h-8 px-3 text-[13px] gap-2",
+  sm: "h-8 px-2.5 text-[13.5px] gap-2",
+  md: "h-8 px-3 text-[14.5px] gap-2",
   icon: "h-8 w-8 justify-center",
 };
 
@@ -80,7 +80,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex h-5 items-center gap-1 rounded-[4px] border px-1.5 text-[12px] font-medium",
+        "inline-flex h-5 items-center gap-1 rounded-[4px] border px-1.5 text-[13.5px] font-medium",
         tones[tone],
         className,
       )}
@@ -98,7 +98,7 @@ export function Input({
   return (
     <input
       ref={ref}
-      className={cn("h-8 w-full px-2.5 text-[13px] placeholder:text-faint", className)}
+      className={cn("h-8 w-full px-2.5 text-[14.5px] placeholder:text-faint", className)}
       {...props}
     />
   );
@@ -106,7 +106,7 @@ export function Input({
 
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn("h-8 w-full cursor-pointer py-0 pl-2 pr-7 text-[13px]", className)} {...props}>
+    <select className={cn("h-8 w-full cursor-pointer py-0 pl-2 pr-7 text-[14.5px]", className)} {...props}>
       {children}
     </select>
   );
@@ -132,14 +132,14 @@ export function Field({
       : children;
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <label htmlFor={id} className="text-xs font-medium text-muted">
+      <label htmlFor={id} className="text-[13.5px] font-medium text-muted">
         {label}
       </label>
       <div className="[&>input]:w-full [&>select]:w-full">{content}</div>
       {error ? (
-        <p className="text-xs text-danger">{error}</p>
+        <p className="text-[13.5px] text-danger">{error}</p>
       ) : hint ? (
-        <p className="text-xs text-faint">{hint}</p>
+        <p className="text-[13.5px] text-faint">{hint}</p>
       ) : null}
     </div>
   );
@@ -157,7 +157,7 @@ export function Switch({
   disabled?: boolean;
 }) {
   return (
-    <label className="flex w-full items-center justify-between gap-4 text-[13px]">
+    <label className="flex w-full items-center justify-between gap-4 text-[14.5px]">
       <span className="text-muted">{label}</span>
       <SwitchPrimitive.Root
         checked={checked}
@@ -209,9 +209,9 @@ export function DialogShell({
         >
           <div className="flex items-start justify-between border-b border-line px-4 py-3">
             <div>
-              <Dialog.Title className="text-sm font-semibold text-ink">{title}</Dialog.Title>
+              <Dialog.Title className="text-[15px] font-semibold text-ink">{title}</Dialog.Title>
               {description ? (
-                <Dialog.Description className="mt-0.5 text-xs text-muted">{description}</Dialog.Description>
+                <Dialog.Description className="mt-0.5 text-[13.5px] text-muted">{description}</Dialog.Description>
               ) : null}
             </div>
             <Dialog.Close asChild>
@@ -250,9 +250,9 @@ export function SheetShell({
         <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[360px] flex-col border-l border-line bg-surface focus:outline-none">
           <div className="flex items-start justify-between border-b border-line px-4 py-3">
             <div>
-              <Dialog.Title className="text-sm font-semibold">{title}</Dialog.Title>
+              <Dialog.Title className="text-[15px] font-semibold">{title}</Dialog.Title>
               {description ? (
-                <Dialog.Description className="mt-0.5 text-xs text-muted">{description}</Dialog.Description>
+                <Dialog.Description className="mt-0.5 text-[13.5px] text-muted">{description}</Dialog.Description>
               ) : null}
             </div>
             <Dialog.Close asChild>
@@ -291,8 +291,8 @@ export function ConfirmDialog({
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-black/65" />
         <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[8px] border border-line bg-surface p-5">
-          <AlertDialog.Title className="text-sm font-semibold">{title}</AlertDialog.Title>
-          <AlertDialog.Description className="mt-2 text-[13px] text-muted">
+          <AlertDialog.Title className="text-[15px] font-semibold">{title}</AlertDialog.Title>
+          <AlertDialog.Description className="mt-2 text-[14.5px] text-muted">
             {description}
           </AlertDialog.Description>
           <div className="mt-5 flex justify-end gap-2">
@@ -325,8 +325,8 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
       {icon ? <div className="mb-1 text-faint">{icon}</div> : null}
-      <p className="text-sm font-medium text-ink">{title}</p>
-      {description ? <p className="max-w-sm text-xs text-muted">{description}</p> : null}
+      <p className="text-[15px] font-medium text-ink">{title}</p>
+      {description ? <p className="max-w-sm text-[13.5px] text-muted">{description}</p> : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
   );
@@ -367,8 +367,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               toast.tone === "info" && "border-info/40",
             )}
           >
-            <p className="text-[13px] font-medium">{toast.title}</p>
-            {toast.description ? <p className="mt-0.5 text-xs text-muted">{toast.description}</p> : null}
+            <p className="text-[14.5px] font-medium">{toast.title}</p>
+            {toast.description ? <p className="mt-0.5 text-[13.5px] text-muted">{toast.description}</p> : null}
           </div>
         ))}
       </div>
@@ -386,7 +386,7 @@ export { DatePicker } from "./DatePicker";
 
 export function Spinner({ label = "Carregando" }: { label?: string }) {
   return (
-    <div className="flex items-center gap-2 text-xs text-muted" role="status">
+    <div className="flex items-center gap-2 text-[13.5px] text-muted" role="status">
       <span className="h-3 w-3 animate-spin rounded-full border border-line-strong border-t-accent" />
       {label}
     </div>

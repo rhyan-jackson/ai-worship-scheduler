@@ -218,7 +218,7 @@ export function DatePicker({
               >
                 <ChevronLeft size={14} />
               </button>
-              <span aria-live="polite" className="text-[13px] font-semibold capitalize">
+              <span aria-live="polite" className="text-[14.5px] font-semibold capitalize">
                 {MONTHS[view.getMonth()]} {view.getFullYear()}
               </span>
               <button
@@ -230,7 +230,7 @@ export function DatePicker({
                 <ChevronRight size={14} />
               </button>
             </div>
-            <div className="grid grid-cols-7 gap-y-1 pb-1 text-center text-[12px] text-faint">
+            <div className="grid grid-cols-7 gap-y-1 pb-1 text-center text-[13.5px] text-faint">
               {WEEKDAY_SHORT.map((label) => (
                 <span key={label}>{label}</span>
               ))}
@@ -259,7 +259,7 @@ export function DatePicker({
                     aria-current={isToday ? "date" : undefined}
                     onClick={() => choose(day)}
                     className={cn(
-                      "num relative mx-auto flex h-8 w-8 items-center justify-center rounded-[4px] text-[12px] transition-colors",
+                      "num relative mx-auto flex h-8 w-8 items-center justify-center rounded-[4px] text-[13.5px] transition-colors",
                       disabledDay && "cursor-not-allowed text-faint/40",
                       !disabledDay && outside && "text-faint hover:bg-surface",
                       !disabledDay && !outside && "text-ink hover:bg-surface",
@@ -275,7 +275,7 @@ export function DatePicker({
                 );
               })}
             </div>
-            <div className="mt-1.5 flex items-center justify-between border-t border-line pt-1.5 text-[12px] text-faint">
+            <div className="mt-1.5 flex items-center justify-between border-t border-line pt-1.5 text-[13.5px] text-faint">
               <button
                 type="button"
                 className="rounded-[4px] px-1.5 py-0.5 text-muted hover:bg-surface hover:text-ink"
@@ -323,7 +323,7 @@ export function DatePicker({
           }
         }}
         className={cn(
-          "num h-8 w-full min-w-0 rounded-[6px] px-2.5 text-[13px] placeholder:text-faint",
+          "num h-8 w-full min-w-0 rounded-[6px] px-2.5 text-[14.5px] placeholder:text-faint",
           invalid && "border-danger",
         )}
       />
