@@ -373,7 +373,9 @@ export function SchedulePage() {
               <Play size={14} /> {jobId ? "Resolvendo…" : "Resolver"}
             </Button>
             <Button variant="secondary" onClick={() => navigate("/publicar")}>
-              Próximo: Publicar <ArrowRight size={14} />
+              <span className="hidden sm:inline">Próximo: Publicar</span>
+              <span className="sm:hidden">Publicar</span>
+              <ArrowRight size={14} />
             </Button>
           </>
         }
