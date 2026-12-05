@@ -484,14 +484,7 @@ export function PeriodPage() {
   if (!periodId) {
     return (
       <PageContainer>
-        <PageHeader
-          title="Período"
-          actions={
-            <Button variant="primary" onClick={() => setCreateOpen(true)} disabled={!desktop}>
-              <Plus size={15} /> Novo período
-            </Button>
-          }
-        />
+        <PageHeader title="Período" />
         {!desktop ? (
           <div className="border-b border-warning/20 bg-warning/5 py-1.5 text-[13.5px] text-warning">
             Modo leitura no celular. Abra no desktop para criar um período.
