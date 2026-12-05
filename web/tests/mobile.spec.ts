@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("mobile is read-only", async ({ page }) => {
+test("mobile is read-only", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page.getByText("Modo leitura no celular")).toBeVisible();
   await expect(page.getByRole("button", { name: "Resolver" })).toHaveCount(0);
@@ -12,5 +12,5 @@ test("mobile is read-only", async ({ page }) => {
   if ((await cell.count()) > 0) {
     await expect(cell).toBeDisabled();
   }
-  await page.screenshot({ path: "../out/review/latest/mobile.png" });
+  await page.screenshot({ path: testInfo.outputPath("mobile.png") });
 });

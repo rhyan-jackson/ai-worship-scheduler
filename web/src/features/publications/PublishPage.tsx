@@ -98,56 +98,63 @@ export function PublishPage() {
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
             <h2 className="text-[15px] font-semibold">Antes de publicar</h2>
           </div>
-          <div className="grid gap-5 p-5 md:grid-cols-[minmax(0,1fr)_220px] md:items-start">
-            <ul className="flex flex-col gap-2">
-              {checks.map((check) => (
-                <li key={check.label} className="flex items-center gap-3 text-[14.5px]">
-                  {check.ok ? (
-                    <Check size={15} className="text-success" />
-                  ) : (
-                    <CircleAlert size={15} className="text-warning" />
-                  )}
-                  <span className={check.ok ? "text-muted" : "text-ink"}>{check.label}</span>
-                  {!check.ok ? (
-                    <Link to={check.to} className="ml-auto text-[13.5px] text-accent hover:underline">
-                      Corrigir
-                    </Link>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex flex-col gap-2">
-              {published ? (
-                <>
-                  <p className="text-[13.5px] text-muted">
-                    O período está publicado. O documento fica disponível ao lado.
-                  </p>
-                  <Link
-                    to="/publicacoes"
-                    className="inline-flex h-8 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised px-3 text-[14.5px] text-muted hover:text-ink"
-                  >
-                    Ver publicações <ArrowRight size={13} />
+          <ul className="flex flex-col gap-2 p-5">
+            {checks.map((check) => (
+              <li key={check.label} className="flex items-center gap-3 text-[14.5px]">
+                {check.ok ? (
+                  <Check size={15} className="text-success" />
+                ) : (
+                  <CircleAlert size={15} className="text-warning" />
+                )}
+                <span className={check.ok ? "text-muted" : "text-ink"}>{check.label}</span>
+                {!check.ok ? (
+                  <Link to={check.to} className="ml-auto text-[13.5px] text-accent hover:underline">
+                    Corrigir
                   </Link>
-                </>
-              ) : !desktop ? (
-                <p className="text-[13.5px] text-faint">Publique no desktop para liberar o documento.</p>
-              ) : (
-                <>
-                  <Button
-                    variant="primary"
-                    disabled={!periodId || publishMutation.isPending || !ready}
-                    title={ready ? undefined : "Resolva os itens pendentes antes de publicar"}
-                    onClick={() => publishMutation.mutate()}
-                  >
-                    <Lock size={14} /> {publishMutation.isPending ? "Publicando…" : "Publicar"}
-                  </Button>
-                  <p className="text-[13.5px] text-faint">
+                ) : null}
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex flex-col gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            {published ? (
+              <>
+                <div className="min-w-0">
+                  <p className="text-[14.5px] font-medium text-success">Período publicado.</p>
+                  <p className="mt-0.5 text-[13.5px] text-faint">O documento fica disponível abaixo.</p>
+                </div>
+                <Link
+                  to="/publicacoes"
+                  className="inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised px-3 text-[14.5px] text-muted hover:text-ink"
+                >
+                  Ver publicações <ArrowRight size={13} />
+                </Link>
+              </>
+            ) : !desktop ? (
+              <p className="text-[13.5px] text-faint">Publique no desktop para liberar o documento.</p>
+            ) : (
+              <>
+                <div className="min-w-0">
+                  <p className="text-[14.5px] font-medium">
+                    {ready
+                      ? "Tudo pronto para publicar."
+                      : "Resolva os itens pendentes para liberar a publicação."}
+                  </p>
+                  <p className="mt-0.5 text-[13.5px] text-faint">
                     Publicar congela o período, entra no histórico e libera o documento.
                   </p>
-                </>
-              )}
-            </div>
+                </div>
+                <Button
+                  variant="primary"
+                  className="shrink-0"
+                  disabled={!periodId || publishMutation.isPending || !ready}
+                  title={ready ? undefined : "Resolva os itens pendentes antes de publicar"}
+                  onClick={() => publishMutation.mutate()}
+                >
+                  <Lock size={14} /> {publishMutation.isPending ? "Publicando…" : "Publicar"}
+                </Button>
+              </>
+            )}
           </div>
         </section>
 

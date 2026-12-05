@@ -11,6 +11,8 @@ import {
   Play,
   Redo2,
   Search,
+  Settings2,
+  SlidersHorizontal,
   Undo2,
   Wand2,
   X,
@@ -23,11 +25,14 @@ import { PageHeader } from "../../components/PageHeader";
 import {
   Badge,
   Button,
+  DialogShell,
   EmptyState,
   Field,
   Input,
+  Select,
   SheetShell,
   Spinner,
+  Switch,
   useToast,
 } from "../../components/ui";
 import { api } from "../../lib/api";
@@ -48,6 +53,10 @@ export function SchedulePage() {
   const [memberFilter, setMemberFilter] = useState<number | "all">("all");
   const [onlyConflicts, setOnlyConflicts] = useState(false);
   const [onlyOpen, setOnlyOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [fullParticipation, setFullParticipation] = useState(true);
+  const [continuity, setContinuity] = useState<"low" | "medium" | "high">("medium");
   const [selected, setSelected] = useState<SlotKey | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
   const [solveResult, setSolveResult] = useState<SolveResult | null>(null);
@@ -98,6 +107,28 @@ export function SchedulePage() {
     onSuccess: () => invalidate(),
     onError: (error: Error) =>
       toast.push({ title: "Não foi possível mover", description: error.message, tone: "error" }),
+  });
+
+  const openSettings = () => {
+    if (!schedule) return;
+    setFullParticipation(schedule.period.full_participation);
+    setContinuity(schedule.period.continuity_weight);
+    setSettingsOpen(true);
+  };
+
+  const settingsMutation = useMutation({
+    mutationFn: () =>
+      api.updatePeriod(periodId as number, {
+        full_participation: fullParticipation,
+        continuity_weight: continuity,
+      }),
+    onSuccess: () => {
+      setSettingsOpen(false);
+      invalidate();
+      toast.push({ title: "Ajustes salvos", tone: "success" });
+    },
+    onError: (error: Error) =>
+      toast.push({ title: "Não foi possível salvar", description: error.message, tone: "error" }),
   });
 
   const solveMutation = useMutation({
@@ -298,6 +329,13 @@ export function SchedulePage() {
   const openMandatory = events.flatMap((event) =>
     event.slots.filter((slot) => slot.mandatory && !slot.member_id),
   ).length;
+  const activeFilters =
+    (memberFilter !== "all" ? 1 : 0) + (onlyConflicts ? 1 : 0) + (onlyOpen ? 1 : 0);
+  const clearFilters = () => {
+    setMemberFilter("all");
+    setOnlyConflicts(false);
+    setOnlyOpen(false);
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -372,43 +410,97 @@ export function SchedulePage() {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2 lg:px-6">
-        <button
-          type="button"
-          onClick={() => setOnlyConflicts((value) => !value)}
-          className={cn(
-            "inline-flex h-8 items-center gap-2 rounded-[6px] border px-2 text-[13.5px]",
-            onlyConflicts ? "border-danger/40 bg-danger/10 text-danger" : "border-line bg-surface text-muted",
-          )}
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-expanded={filtersOpen}
+          aria-controls="schedule-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
         >
-          <AlertTriangle size={12} /> Conflitos
-        </button>
-        <button
-          type="button"
-          onClick={() => setOnlyOpen((value) => !value)}
-          className={cn(
-            "inline-flex h-8 items-center gap-2 rounded-[6px] border px-2 text-[13.5px]",
-            onlyOpen ? "border-warning/40 bg-warning/10 text-warning" : "border-line bg-surface text-muted",
-          )}
+          <SlidersHorizontal size={14} /> Filtros
+          {activeFilters > 0 ? <Badge>{activeFilters}</Badge> : null}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={openSettings}
+          aria-label="Ajustes do solver"
+          title="Ajustes do solver"
         >
-          <CircleAlert size={12} /> Vagas abertas
-        </button>
-        {(memberFilter !== "all" || onlyConflicts || onlyOpen) && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              setMemberFilter("all");
-              setOnlyConflicts(false);
-              setOnlyOpen(false);
-            }}
-          >
-            <X size={12} /> Limpar
-          </Button>
-        )}
+          <Settings2 size={14} /> Ajustes
+        </Button>
         <span className="ml-auto text-[13.5px] text-faint">
           {filteredEvents.length} de {events.length} datas
         </span>
       </div>
+
+      {filtersOpen ? (
+        <div
+          id="schedule-filters"
+          className="flex flex-col gap-3 border-b border-line bg-surface px-4 py-3 lg:px-6"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-[52px] shrink-0 text-[13.5px] text-faint">Carga</span>
+            {members.map((member) => {
+              const active = memberFilter === member.id;
+              return (
+                <button
+                  key={member.id}
+                  type="button"
+                  onClick={() => setMemberFilter(active ? "all" : member.id)}
+                  className={cn(
+                    "inline-flex h-8 shrink-0 items-center gap-2 rounded-[6px] border px-2 text-[13.5px]",
+                    active
+                      ? "border-line-strong bg-raised text-ink"
+                      : "border-line bg-sunken text-muted hover:text-ink",
+                  )}
+                  title={`${member.name} · ${member.window_load ?? member.load}/${member.max_shifts} em 30 dias`}
+                >
+                  <span className="h-2 w-2 rounded-full" style={{ background: member.color }} />
+                  {member.name.split(" ")[0]}
+                  <span className="num text-[13.5px] text-faint">
+                    {member.window_load ?? member.load}/{member.max_shifts}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-[52px] shrink-0 text-[13.5px] text-faint">Mostrar</span>
+            <button
+              type="button"
+              aria-pressed={onlyConflicts}
+              onClick={() => setOnlyConflicts((value) => !value)}
+              className={cn(
+                "inline-flex h-8 items-center gap-2 rounded-[6px] border px-2 text-[13.5px]",
+                onlyConflicts
+                  ? "border-danger/40 bg-danger/10 text-danger"
+                  : "border-line bg-sunken text-muted hover:text-ink",
+              )}
+            >
+              <AlertTriangle size={12} /> Conflitos
+            </button>
+            <button
+              type="button"
+              aria-pressed={onlyOpen}
+              onClick={() => setOnlyOpen((value) => !value)}
+              className={cn(
+                "inline-flex h-8 items-center gap-2 rounded-[6px] border px-2 text-[13.5px]",
+                onlyOpen
+                  ? "border-warning/40 bg-warning/10 text-warning"
+                  : "border-line bg-sunken text-muted hover:text-ink",
+              )}
+            >
+              <CircleAlert size={12} /> Vagas abertas
+            </button>
+            {activeFilters > 0 ? (
+              <Button size="sm" variant="ghost" onClick={clearFilters}>
+                <X size={12} /> Limpar
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       <div className="min-h-0 flex-1 overflow-x-auto scroll-thin">
         {events.length === 0 ? (
@@ -416,6 +508,17 @@ export function SchedulePage() {
             icon={<Wand2 size={26} />}
             title="Sem datas para escalar"
             description="Gere as datas na tela Período e volte para resolver a escala."
+          />
+        ) : filteredEvents.length === 0 ? (
+          <EmptyState
+            icon={<SlidersHorizontal size={26} />}
+            title="Nenhuma data com esses filtros"
+            description="Ajuste ou limpe os filtros para ver a escala."
+            action={
+              <Button size="sm" variant="secondary" onClick={clearFilters}>
+                <X size={12} /> Limpar filtros
+              </Button>
+            }
           />
         ) : (
           <table className="w-full min-w-max border-separate border-spacing-0 text-[13.5px]">
@@ -553,31 +656,6 @@ export function SchedulePage() {
         )}
       </div>
 
-      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto border-t border-line bg-surface px-4 py-2 scroll-thin">
-        <span className="mr-1 text-[13.5px] text-faint">Carga</span>
-        {members.map((member) => {
-          const active = memberFilter === member.id;
-          return (
-            <button
-              key={member.id}
-              type="button"
-              onClick={() => setMemberFilter(active ? "all" : member.id)}
-              className={cn(
-                "inline-flex h-6 shrink-0 items-center gap-2 rounded-[4px] border px-1.5 text-[13.5px]",
-                active ? "border-line-strong bg-raised text-ink" : "border-line bg-sunken text-muted hover:text-ink",
-              )}
-              title={`${member.name} · ${member.window_load ?? member.load}/${member.max_shifts} em 30 dias`}
-            >
-              <span className="h-2 w-2 rounded-full" style={{ background: member.color }} />
-              {member.name.split(" ")[0]}
-              <span className="num text-[13.5px] text-faint">
-                {member.window_load ?? member.load}/{member.max_shifts}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
       <SlotInspector
         open={Boolean(selectedSlot)}
         onOpenChange={(open) => !open && setSelected(null)}
@@ -589,6 +667,56 @@ export function SchedulePage() {
         onPin={() => selectedSlot && togglePin(selectedSlot)}
         onClear={() => selectedSlot && editSlot(selectedSlot, null, false)}
       />
+
+      <DialogShell
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        title="Ajustes do solver"
+        description="Valem para a próxima vez que você resolver a escala."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setSettingsOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => settingsMutation.mutate()}
+              disabled={settingsMutation.isPending}
+            >
+              <Check size={14} /> {settingsMutation.isPending ? "Salvando…" : "Salvar ajustes"}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <Switch
+            checked={fullParticipation}
+            onCheckedChange={setFullParticipation}
+            label="Todos servem pelo menos uma vez no período"
+          />
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[14.5px] text-muted">Evitar repetição</p>
+              <p className="mt-0.5 text-[13.5px] text-faint">
+                Alta evita a mesma pessoa em cultos seguidos; baixa permite repetir.
+              </p>
+            </div>
+            <Select
+              aria-label="Evitar repetição"
+              className="h-8 w-[132px] shrink-0 text-[13.5px]"
+              value={continuity}
+              onChange={(event) => setContinuity(event.target.value as "low" | "medium" | "high")}
+            >
+              <option value="low">Baixa</option>
+              <option value="medium">Média</option>
+              <option value="high">Alta</option>
+            </Select>
+          </div>
+          <p className="border-t border-line pt-3 text-[13.5px] text-faint">
+            Cada pessoa tem um limite próprio de escalas a cada 30 dias, definido na Equipe.
+          </p>
+        </div>
+      </DialogShell>
 
     </div>
   );
