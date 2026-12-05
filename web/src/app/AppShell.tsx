@@ -42,6 +42,9 @@ function useFlowState() {
   const conflicts = (schedule?.conflicts ?? []).filter(
     (conflict) => conflict.type !== "open_mandatory",
   ).length;
+  const openMandatory = (schedule?.conflicts ?? []).filter(
+    (conflict) => conflict.type === "open_mandatory",
+  ).length;
   const eventCount = period?.event_count ?? 0;
   const published = period?.status === "published";
 
@@ -57,7 +60,7 @@ function useFlowState() {
       detail: plural(members.length, "pessoa", "pessoas"),
     },
     schedule: {
-      ok: total > 0 && conflicts === 0,
+      ok: total > 0 && openMandatory === 0 && conflicts === 0,
       error: conflicts > 0,
       detail: total > 0 ? `${filled}/${total} vagas` : "sem escala",
     },

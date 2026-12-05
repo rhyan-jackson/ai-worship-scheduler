@@ -8,6 +8,8 @@ test("resolve and pin a slot", async ({ page }) => {
 
   await page.getByRole("button", { name: "Resolver" }).click();
   await expect(page.getByText(/Escala resolvida/)).toBeVisible({ timeout: 60_000 });
+  const flow = page.getByRole("navigation", { name: "Etapas" });
+  await expect(flow.getByRole("button", { name: /Escala/ })).toContainText("concluída");
 
   const filled = page.locator('td button[title]:not([title^="Vaga aberta"])').first();
   await expect(filled).toBeVisible();
@@ -209,6 +211,27 @@ test("new period starts today and begins with empty recurrence", async ({ page }
   await expect(page.getByLabel("Modo de intervalo")).toHaveValue("duration");
   await page.reload();
   await expect(page.getByLabel("Modo de intervalo")).toHaveValue("duration");
+
+  await page.getByText("Zona de risco").click();
+  await page.getByRole("button", { name: "Excluir período" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Excluir" }).click();
+  await expect(page.getByText("Período excluído")).toBeVisible({ timeout: 10_000 });
+});
+
+test("saving dates does not complete the schedule step", async ({ page }) => {
+  await page.goto("/periodo");
+  await page.getByRole("button", { name: "Novo", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Rótulo").fill("QA Sem Escala");
+  await dialog.getByRole("button", { name: "Criar período" }).click();
+  await expect(page.getByText("Período criado")).toBeVisible({ timeout: 10_000 });
+
+  await page.getByRole("button", { name: "Marcar quarta e domingo" }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Período salvo")).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByRole("navigation", { name: "Etapas" }).getByRole("button", { name: /Escala/ }),
+  ).not.toContainText("concluída");
 
   await page.getByText("Zona de risco").click();
   await page.getByRole("button", { name: "Excluir período" }).click();
