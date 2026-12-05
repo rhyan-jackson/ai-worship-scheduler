@@ -537,7 +537,7 @@ export function PeriodPage() {
           <>
             <Select
               aria-label="Período em edição"
-              className="h-7 w-[190px] text-[12px]"
+              className="h-8 w-[190px] text-[12px]"
               value={periodId ?? ""}
               onChange={(event) => {
                 const next = Number(event.target.value);
@@ -593,7 +593,7 @@ export function PeriodPage() {
             <h2 className="text-[13px] font-semibold">Intervalo</h2>
             <Select
               aria-label="Modo de intervalo"
-              className="h-7 w-[132px] text-[12px]"
+              className="h-8 w-[132px] text-[12px]"
               value={mode}
               onChange={(event) => {
                 const next = event.target.value as PeriodMode;
@@ -653,7 +653,7 @@ export function PeriodPage() {
               Editar modelos <ArrowRight size={13} />
             </Button>
           </div>
-          <div className="flex flex-wrap gap-1.5 border-b border-line p-4">
+          <div className="flex flex-wrap gap-2 border-b border-line p-4">
             {WEEKDAY_SHORT.map((short, weekday) => {
               const active = Boolean(recurrence[weekday]);
               return (
@@ -688,7 +688,7 @@ export function PeriodPage() {
                     <span className="w-[84px] text-[12px]">{weekdayName(row.weekday)}</span>
                     <Select
                       aria-label={`Modelo de ${weekdayName(row.weekday)}`}
-                      className="h-7 flex-1 text-xs"
+                      className="h-8 flex-1 text-xs"
                       value={row.templateId}
                       onChange={(event) =>
                         setRecurrence((current) => ({
@@ -835,10 +835,10 @@ export function PeriodPage() {
                             {formatDate(day).slice(0, 5)}
                           </span>
                           <span className="min-w-0 flex-1 truncate text-[13px]">{selectedName(day)}</span>
-                          <span className="flex shrink-0 items-center gap-1.5">
+                          <span className="flex shrink-0 items-center gap-2">
                             {target?.origin === "extra" ? <Badge tone="info">avulsa</Badge> : null}
                             {target?.origin === "kept" || kept ? (
-                              <span className="text-[11px] text-warning">ajustada</span>
+                              <span className="text-[12px] text-warning">ajustada</span>
                             ) : null}
                             <ChevronRight size={13} className="text-faint" />
                           </span>
@@ -1213,7 +1213,7 @@ function CreatePeriodDialog({
               aria-pressed={mode === value}
               onClick={() => setMode(value)}
               className={cn(
-                "h-7 rounded-[4px] border px-2 text-[12px] transition-colors",
+                "h-8 rounded-[4px] border px-2 text-[12px] transition-colors",
                 mode === value
                   ? "border-accent/50 bg-accent/10 text-accent"
                   : "border-line text-muted hover:text-ink",

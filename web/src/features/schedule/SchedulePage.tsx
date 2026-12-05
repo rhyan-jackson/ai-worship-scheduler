@@ -376,7 +376,7 @@ export function SchedulePage() {
           type="button"
           onClick={() => setOnlyConflicts((value) => !value)}
           className={cn(
-            "inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2 text-xs",
+            "inline-flex h-8 items-center gap-2 rounded-[6px] border px-2 text-xs",
             onlyConflicts ? "border-danger/40 bg-danger/10 text-danger" : "border-line bg-surface text-muted",
           )}
         >
@@ -386,7 +386,7 @@ export function SchedulePage() {
           type="button"
           onClick={() => setOnlyOpen((value) => !value)}
           className={cn(
-            "inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2 text-xs",
+            "inline-flex h-8 items-center gap-2 rounded-[6px] border px-2 text-xs",
             onlyOpen ? "border-warning/40 bg-warning/10 text-warning" : "border-line bg-surface text-muted",
           )}
         >
@@ -458,13 +458,13 @@ export function SchedulePage() {
             </thead>
             <tbody>
               {filteredEvents.map((event) => (
-                <tr key={event.id} className="group bg-surface even:bg-[#18191d]">
-                  <td className="sticky left-0 z-10 border-b border-r border-line bg-surface px-2 py-1.5 group-even:bg-[#18191d]">
+                <tr key={event.id} className="group bg-surface even:bg-[var(--color-surface-alt)]">
+                  <td className="sticky left-0 z-10 border-b border-r border-line bg-surface px-2 py-1.5 group-even:bg-[var(--color-surface-alt)]">
                     <p className="num text-[12px] font-medium">
                       {event.weekday.slice(0, 3)} · {formatDate(event.date).slice(0, 5)}
                     </p>
                   </td>
-                  <td className="sticky left-[104px] z-10 border-b border-r border-line bg-surface px-2 py-1.5 group-even:bg-[#18191d]">
+                  <td className="sticky left-[104px] z-10 border-b border-r border-line bg-surface px-2 py-1.5 group-even:bg-[var(--color-surface-alt)]">
                     <p className="truncate text-[12px]" title={event.name ?? event.template ?? "Sem modelo"}>
                       {event.name ?? event.template ?? "Sem modelo"}
                     </p>
@@ -553,7 +553,7 @@ export function SchedulePage() {
         )}
       </div>
 
-      <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-line bg-surface px-4 py-2 scroll-thin">
+      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto border-t border-line bg-surface px-4 py-2 scroll-thin">
         <span className="mr-1 text-[12px] text-faint">Carga</span>
         {members.map((member) => {
           const active = memberFilter === member.id;
@@ -563,7 +563,7 @@ export function SchedulePage() {
               type="button"
               onClick={() => setMemberFilter(active ? "all" : member.id)}
               className={cn(
-                "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[4px] border px-1.5 text-[12px]",
+                "inline-flex h-6 shrink-0 items-center gap-2 rounded-[4px] border px-1.5 text-[12px]",
                 active ? "border-line-strong bg-raised text-ink" : "border-line bg-sunken text-muted hover:text-ink",
               )}
               title={`${member.name} · ${member.window_load ?? member.load}/${member.max_shifts} em 30 dias`}
@@ -831,7 +831,7 @@ function SlotInspector({
         </div>
 
         <div className="rounded-[6px] border border-line bg-sunken p-2.5">
-          <p className="flex items-center gap-1.5 text-[12px] text-faint">
+          <p className="flex items-center gap-2 text-[12px] text-faint">
             <History size={11} /> Escalas anteriores
           </p>
           <p className="mt-1 text-[12px] text-muted">

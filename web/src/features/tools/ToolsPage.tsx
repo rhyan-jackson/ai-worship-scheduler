@@ -163,7 +163,7 @@ export function ToolsPage() {
               </Select>
               <a
                 href={`/api/csv/table/${table}`}
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[6px] border border-line bg-raised px-3 text-xs text-muted hover:text-ink"
+                className="inline-flex h-8 shrink-0 items-center gap-2 rounded-[6px] border border-line bg-raised px-3 text-xs text-muted hover:text-ink"
               >
                 <Download size={14} /> Baixar
               </a>
@@ -287,7 +287,7 @@ export function ToolsPage() {
               )}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <label className="flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-line bg-raised px-3 py-1.5 text-xs text-muted hover:text-ink">
+              <label className="flex cursor-pointer items-center gap-2 rounded-[6px] border border-line bg-raised px-3 py-1.5 text-xs text-muted hover:text-ink">
                 <RotateCcw size={13} /> Escolher banco para restaurar
                 <input
                   type="file"

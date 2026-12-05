@@ -34,7 +34,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: "h-7 px-2.5 text-xs gap-1.5",
+  sm: "h-8 px-2.5 text-xs gap-2",
   md: "h-8 px-3 text-[13px] gap-2",
   icon: "h-8 w-8 justify-center",
 };
@@ -136,7 +136,7 @@ export function Field({
       ? cloneElement(children as React.ReactElement<{ id?: string }>, { id })
       : children;
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn("flex flex-col gap-2", className)}>
       <label htmlFor={id} className="text-xs font-medium text-muted">
         {label}
       </label>

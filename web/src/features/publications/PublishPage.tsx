@@ -100,7 +100,7 @@ export function PublishPage() {
           <div className="grid gap-5 p-5 md:grid-cols-[minmax(0,1fr)_220px] md:items-start">
             <ul className="flex flex-col gap-2">
               {checks.map((check) => (
-                <li key={check.label} className="flex items-center gap-2.5 text-[13px]">
+                <li key={check.label} className="flex items-center gap-3 text-[13px]">
                   {check.ok ? (
                     <Check size={15} className="text-success" />
                   ) : (
@@ -124,7 +124,7 @@ export function PublishPage() {
                   </p>
                   <Link
                     to="/publicacoes"
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-[6px] border border-line bg-raised px-3 text-[13px] text-muted hover:text-ink"
+                    className="inline-flex h-8 items-center justify-center gap-2 rounded-[6px] border border-line bg-raised px-3 text-[13px] text-muted hover:text-ink"
                   >
                     Ver publicações <ArrowRight size={13} />
                   </Link>

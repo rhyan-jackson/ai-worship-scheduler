@@ -12,6 +12,7 @@ Referência: `auto.sh`. Superfícies near-black, bordas hairline, tipografia gro
 | --- | --- | --- |
 | `--bg` | `#0A0A0B` | fundo do app |
 | `--surface` | `#141518` | cards, tabelas, sidebar |
+| `--surface-alt` | `#18191d` | zebra de linhas alternadas |
 | `--surface-raised` | `#1C1D21` | popovers, modais, hover |
 | `--surface-sunken` | `#0F1012` | cabeçalhos fixos, poços |
 | `--border` | `rgba(255,255,255,0.10)` | hairline padrão |
@@ -33,7 +34,7 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 - Interface: **Instrument Sans** (fallback `ui-sans-serif`, `system-ui`).
 - Títulos e nome do período: **Bricolage Grotesque**, tracking -0.025em.
 - Números, datas, ids e atalhos: **JetBrains Mono**.
-- Escala: 12, 13, 14, 16, 24px. Corpo em 13,5px; tabela em 12 a 13px; metadados em 12px.
+- Escala: 12, 13, 14, 16, 24px. Corpo em 13,5px; tabela em 12 a 13px; metadados em 12px. Mínimo absoluto de 12px.
 - Peso: 400 normal, 500 ênfase, 600 títulos. Sem 700 exceto no nome da igreja do PDF.
 - Linha: 1.4 no corpo, 1.2 em títulos.
 

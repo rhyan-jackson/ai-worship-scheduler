@@ -207,7 +207,7 @@ export function TeamPage() {
                   {members.map((member) => (
                     <tr key={member.id} className="hover:bg-raised/40">
                       <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-3">
                           <span
                             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold"
                             style={{ background: member.color, color: contrastText(member.color) }}
@@ -279,7 +279,7 @@ export function TeamPage() {
                   aria-pressed={showOutside}
                   onClick={() => setShowOutside((current) => !current)}
                   className={cn(
-                    "inline-flex h-7 items-center gap-1.5 rounded-[4px] border px-2 text-[12px]",
+                    "inline-flex h-8 items-center gap-2 rounded-[4px] border px-2 text-[12px]",
                     showOutside
                       ? "border-info/40 bg-info/10 text-info"
                       : "border-line text-muted hover:text-ink",
@@ -335,13 +335,13 @@ export function TeamPage() {
           {showOutside && outsideRows.length > 0 ? (
             <div className="border-b border-info/20 bg-info/5 px-4 py-3">
               <p className="text-[12px] font-medium text-info">Fora do período</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {outsideRows.map((row) => {
                   const member = members.find((item) => item.id === row.member_id);
                   return (
                     <span
                       key={row.id}
-                      className="inline-flex items-center gap-1.5 rounded-[4px] border border-info/30 bg-surface px-2 py-1 text-[12px]"
+                      className="inline-flex items-center gap-2 rounded-[4px] border border-info/30 bg-surface px-2 py-1 text-[12px]"
                     >
                       <span className="num">{formatDate(row.date)}</span>
                       <span className="text-muted">{member?.name ?? `#${row.member_id}`}</span>
@@ -402,7 +402,7 @@ export function TeamPage() {
                         )}
                         title={formatDate(day)}
                       >
-                        <span className="block text-[11px]">{WEEKDAY_LABEL[weekdayIndex(day)]}</span>
+                        <span className="block text-[12px]">{WEEKDAY_LABEL[weekdayIndex(day)]}</span>
                         <span className="num block text-[12px]">{day.slice(8, 10)}</span>
                       </th>
                     ))}
@@ -561,7 +561,7 @@ function MemberDialog({
           />
         </Field>
         <Field label="Papéis">
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-2 gap-2">
             {roles.map((role) => {
               const checked = roleIds.includes(role.id);
               return (

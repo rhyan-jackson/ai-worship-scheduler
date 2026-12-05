@@ -89,25 +89,25 @@ export function PublicationsPage() {
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <a
                     href={`/api/publications/${publication.period_id}/pdf`}
                     download
-                    className="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-line bg-raised px-2.5 text-[12px] text-muted hover:text-ink"
+                    className="inline-flex h-8 items-center gap-2 rounded-[6px] border border-line bg-raised px-2.5 text-[12px] text-muted hover:text-ink"
                   >
                     <FileText size={13} /> PDF
                   </a>
                   <a
                     href={`/api/publications/${publication.period_id}/png`}
                     download
-                    className="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-line bg-raised px-2.5 text-[12px] text-muted hover:text-ink"
+                    className="inline-flex h-8 items-center gap-2 rounded-[6px] border border-line bg-raised px-2.5 text-[12px] text-muted hover:text-ink"
                   >
                     <FileImage size={13} /> PNG
                   </a>
                   <a
                     href={`/api/csv/publication/${publication.period_id}`}
                     download
-                    className="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-line bg-raised px-2.5 text-[12px] text-muted hover:text-ink"
+                    className="inline-flex h-8 items-center gap-2 rounded-[6px] border border-line bg-raised px-2.5 text-[12px] text-muted hover:text-ink"
                   >
                     <Table2 size={13} /> CSV
                   </a>

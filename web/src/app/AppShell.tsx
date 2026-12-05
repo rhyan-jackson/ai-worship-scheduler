@@ -96,7 +96,7 @@ function FlowStep({
     >
       <span
         className={cn(
-          "num flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border text-[11px] transition-colors",
+          "num flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border text-[12px] transition-colors",
           done && "border-accent bg-accent text-accent-ink",
           !done && state.error && "border-danger/70 text-danger",
           !done && !state.error && "border-line-strong text-faint",
@@ -116,7 +116,7 @@ function FlowStep({
         </span>
         <span
           className={cn(
-            "hidden truncate text-[11px] md:block",
+            "hidden truncate text-[12px] md:block",
             state.error ? "text-danger" : "text-faint",
           )}
         >
@@ -220,7 +220,7 @@ function TopBar() {
           <p className="display truncate text-[15px] font-semibold leading-tight">
             {selected?.label ?? "Nenhum período"}
           </p>
-          <p className="num truncate text-[11px] leading-tight text-faint">
+          <p className="num truncate text-[12px] leading-tight text-faint">
             {selected
               ? `${formatDate(selected.start_date)} a ${formatDate(selected.end_date)}`
               : "Crie um período para começar"}

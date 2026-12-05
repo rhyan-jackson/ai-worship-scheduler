@@ -167,7 +167,7 @@ export function TemplatesPage() {
             <section className="panel">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
                 <h2 className="text-[13px] font-semibold">Editor</h2>
-                <div className="flex gap-1.5">
+                <div className="flex gap-2">
                   <Button size="sm" variant="ghost" onClick={() => duplicateMutation.mutate()}>
                     <Copy size={14} /> Duplicar
                   </Button>

@@ -6,6 +6,7 @@
 @theme {
   --color-bg: #0a0a0b;
   --color-surface: #141518;
+  --color-surface-alt: #18191d;
   --color-raised: #1c1d21;
   --color-sunken: #0f1012;
   --color-line: rgba(255, 255, 255, 0.1);
