@@ -22,7 +22,7 @@ test("review packet screenshots", async ({ page }) => {
     ["/modelos", "05-modelos-1440.png"],
     ["/publicacoes", "06-publicacoes-1440.png"],
     ["/publicar", "07-publicar-1440.png"],
-    ["/ferramentas", "08-ferramentas-1440.png"],
+    ["/ferramentas", "08-ajustes-1440.png"],
   ]) {
     await page.goto(route);
     await page.waitForTimeout(300);

@@ -19,7 +19,8 @@ cd ..
   echo "3. Equipe: grade rolante de indisponibilidade alinhada aos dias."
   echo "4. Escala: cabe sem scroll, arrastar troca ou move, e o próximo passo é Publicar."
   echo "5. Publicar: gate, publicação e download de PDF/PNG/CSV sob demanda."
-  echo "6. Publicações: histórico separado, com download mesmo de publicações antigas."
+  echo "6. Publicações: histórico separado, com download mesmo de publicações antigas.
+7. Ajustes: identidade da igreja, CSV e backups."
   echo
   echo "## Arquivos"
   echo
