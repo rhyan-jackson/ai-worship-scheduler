@@ -17,7 +17,14 @@ def test_health_and_bootstrap(client, seeded):
     assert len(body["periods"]) == 2
 
 
+def _delete_open_period(client) -> None:
+    for period in client.get("/api/bootstrap").json()["periods"]:
+        if period["status"] != "published":
+            assert client.delete(f"/api/periods/{period['id']}").status_code == 204
+
+
 def test_full_period_flow_through_the_api(client, seeded):
+    _delete_open_period(client)
     created = client.post(
         "/api/periods",
         json={

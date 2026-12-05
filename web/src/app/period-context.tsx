@@ -1,33 +1,39 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+
+export type PeriodMode = "prepare" | "edit";
 
 type PeriodContextValue = {
   periodId: number | null;
-  setPeriodId: (id: number | null) => void;
+  mode: PeriodMode | null;
+  openPeriod: (id: number, mode: PeriodMode) => void;
+  closePeriod: () => void;
 };
 
 const PeriodContext = createContext<PeriodContextValue | null>(null);
 const STORAGE_KEY = "escala:period";
 
 export function PeriodProvider({ children }: { children: ReactNode }) {
-  const [periodId, setPeriodIdState] = useState<number | null>(() => {
+  const [state, setState] = useState<{ periodId: number | null; mode: PeriodMode | null }>(() => {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? Number(raw) : null;
+    const id = raw ? Number(raw) : null;
+    return { periodId: id, mode: id ? "prepare" : null };
   });
 
-  const setPeriodId = (id: number | null) => {
-    setPeriodIdState(id);
-    if (id) window.localStorage.setItem(STORAGE_KEY, String(id));
+  const openPeriod = useCallback((id: number, mode: PeriodMode) => {
+    setState({ periodId: id, mode });
+    if (mode === "prepare") window.localStorage.setItem(STORAGE_KEY, String(id));
     else window.localStorage.removeItem(STORAGE_KEY);
-  };
+  }, []);
 
-  useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored && Number(stored) !== periodId) {
-      setPeriodIdState(Number(stored));
-    }
-  }, [periodId]);
+  const closePeriod = useCallback(() => {
+    setState({ periodId: null, mode: null });
+    window.localStorage.removeItem(STORAGE_KEY);
+  }, []);
 
-  const value = useMemo(() => ({ periodId, setPeriodId }), [periodId]);
+  const value = useMemo(
+    () => ({ ...state, openPeriod, closePeriod }),
+    [state, openPeriod, closePeriod],
+  );
   return <PeriodContext.Provider value={value}>{children}</PeriodContext.Provider>;
 }
 

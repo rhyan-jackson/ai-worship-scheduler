@@ -27,7 +27,7 @@ test("mobile can edit and follow the flow", async ({ page }, testInfo) => {
   await expect(page.getByText("Publique no desktop")).toHaveCount(0);
 
   const base = page.getByRole("navigation", { name: "Base" });
-  await expect(base.getByRole("button", { name: "Publicações" })).toBeVisible();
+  await expect(base.getByRole("button", { name: "Histórico" })).toBeVisible();
   await expect(base.getByRole("button", { name: "Modelos" })).toBeVisible();
   await expect(base.getByRole("button", { name: "Ajustes" })).toBeVisible();
 

@@ -13,8 +13,9 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { cn, formatDate, plural } from "../lib/utils";
+import { Badge } from "../components/ui";
 import { useBootstrap, useSchedule } from "./queries";
-import { usePeriod } from "./period-context";
+import { usePeriod, type PeriodMode } from "./period-context";
 import { useDraftGuard } from "./draft-guard";
 
 type StepKey = "period" | "team" | "schedule" | "publish";
@@ -27,12 +28,12 @@ const STEPS: { to: string; label: string; icon: typeof CalendarDays; key: StepKe
 ];
 
 const BASE = [
-  { to: "/publicacoes", label: "Publicações", icon: History },
+  { to: "/historico", label: "Histórico", icon: History },
   { to: "/modelos", label: "Modelos", icon: Library },
   { to: "/ferramentas", label: "Ajustes", icon: Settings2 },
 ];
 
-function useFlowState() {
+function useFlowState(mode: PeriodMode | null) {
   const { periodId } = usePeriod();
   const { data: schedule } = useSchedule(periodId);
   const { data: bootstrap } = useBootstrap();
@@ -65,7 +66,18 @@ function useFlowState() {
       error: conflicts > 0,
       detail: total > 0 ? `${filled}/${total} vagas` : "sem escala",
     },
-    publish: { ok: published, error: false, detail: published ? "publicado" : "rascunho" },
+    publish: {
+      ok: published,
+      error: false,
+      detail:
+        mode === "edit"
+          ? "em edição"
+          : published
+            ? "publicado"
+            : period
+              ? "em preparação"
+              : "sem publicação",
+    },
   } as Record<StepKey, { ok: boolean; error: boolean; detail: string }>;
 }
 
@@ -193,13 +205,31 @@ function BaseLink({
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  // aceita children ou Outlet do react-router
   const location = useLocation();
-  const flow = useFlowState();
+  const { periodId, mode, openPeriod, closePeriod } = usePeriod();
+  const { data: bootstrap, isFetching } = useBootstrap();
+  const flow = useFlowState(mode);
   const isActive = useIsActive();
-  const { data: bootstrap } = useBootstrap();
-  const periodKnown = bootstrap !== undefined;
-  const hasPeriod = (bootstrap?.periods.length ?? 0) > 0;
+
+  useEffect(() => {
+    if (!bootstrap || isFetching) return;
+    const current = periodId === null
+      ? null
+      : bootstrap.periods.find((period) => period.id === periodId) ?? null;
+    if (periodId !== null && !current) {
+      closePeriod();
+      return;
+    }
+    if (current && current.status === "published" && mode !== "edit") {
+      closePeriod();
+      return;
+    }
+    if (periodId === null) {
+      const open = bootstrap.periods.find((period) => period.status !== "published");
+      if (open) openPeriod(open.id, "prepare");
+    }
+  }, [bootstrap, isFetching, periodId, mode, openPeriod, closePeriod]);
+
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-bg text-ink">
@@ -215,11 +245,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               index={index}
               state={flow[step.key]}
               active={isActive(step.to, step.end)}
-              locked={
-                periodKnown &&
-                !hasPeriod &&
-                (step.key === "schedule" || step.key === "publish")
-              }
+              locked={!periodId && (step.key === "schedule" || step.key === "publish")}
             />
             {index < STEPS.length - 1 ? (
               <span
@@ -241,8 +267,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function TopBar() {
+  const { periodId, mode } = usePeriod();
   const { data: bootstrap } = useBootstrap();
-  const { periodId, setPeriodId } = usePeriod();
   const { data: schedule } = useSchedule(periodId);
   const periods = bootstrap?.periods ?? [];
   const selected = periods.find((period) => period.id === periodId) ?? null;
@@ -252,16 +278,6 @@ function TopBar() {
     (conflict) => conflict.type !== "open_mandatory",
   ).length;
 
-  useEffect(() => {
-    if (periods.length === 0) {
-      if (periodId !== null) setPeriodId(null);
-      return;
-    }
-    if (!periodId || !periods.some((period) => period.id === periodId)) {
-      setPeriodId(periods[0].id);
-    }
-  }, [periodId, periods, setPeriodId]);
-
   return (
     <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-2">
       <div className="flex min-w-0 items-center gap-3">
@@ -269,9 +285,13 @@ function TopBar() {
           <span className="display text-[16.5px] font-semibold text-accent">E</span>
         </div>
         <div className="min-w-0">
-          <p className="display truncate text-[16.5px] font-semibold leading-tight">
-            {selected?.label ?? "Nenhum período"}
-          </p>
+          <div className="flex min-w-0 items-center gap-2">
+            <p className="display truncate text-[16.5px] font-semibold leading-tight">
+              {selected?.label ?? "Nenhum período"}
+            </p>
+            {selected && mode === "edit" ? <Badge tone="warning">Em edição</Badge> : null}
+            {selected && mode === "prepare" ? <Badge tone="neutral">Em preparação</Badge> : null}
+          </div>
           <p className="num truncate text-[13.5px] leading-tight text-faint">
             {selected
               ? `${formatDate(selected.start_date)} a ${formatDate(selected.end_date)}`
