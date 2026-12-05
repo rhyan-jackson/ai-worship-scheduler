@@ -534,7 +534,7 @@ export function PeriodPage() {
         </div>
       ) : null}
 
-      <div className="flex w-full max-w-3xl flex-col gap-4 px-4 py-4 lg:px-6">
+      <div className="flex w-full max-w-4xl flex-col gap-4 px-4 py-4 lg:px-6">
         <fieldset disabled={!desktop} className="contents">
         <section className="panel">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
