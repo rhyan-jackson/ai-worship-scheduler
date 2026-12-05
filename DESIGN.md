@@ -78,6 +78,9 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 - Data ajustada individualmente carrega a marca "ajustada" e sobrevive à remoção do dia da semana.
 - A grade de indisponibilidade rola nos dois eixos e mantém cabeçalho e coluna de membro fixos.
 - Intervalo: painel recolhido por padrão, com resumo das datas e chevron no cabeçalho.
+- Escala: barra compacta com Filtros e Ajustes. Os filtros ficam recolhidos por padrão e
+  reúnem Carga, Conflitos e Vagas abertas. Os ajustes do solver vivem em diálogo próprio.
+- Publicar: checklist em coluna única e rodapé de ação com resumo e botão.
 - Badge: 20px de altura, 4px de raio, ícone + texto.
 - Tabela: cabeçalho sunken fixo, linhas com borda inferior e alternância de superfície
   mínima entre linhas, hover `surface-raised`.

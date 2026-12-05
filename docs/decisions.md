@@ -324,3 +324,27 @@ Contexto: o intervalo já é preenchido na criação do período, então o paine
 Decisão: o painel Intervalo começa recolhido, mostra o resumo das datas no cabeçalho e alterna por um chevron. O seletor de modo só aparece quando o painel está aberto.
 
 Consequências: a edição começa direto na recorrência, sem perder o contexto do intervalo. O resumo mantém as datas visíveis mesmo fechado.
+
+## 2026-12-05 - Ajustes do solver na Escala
+
+Contexto: participação total e evitar repetição são decisões de resolução, mas viviam no rascunho do Período, longe do botão Resolver.
+
+Decisão: os dois ajustes saem do Período e passam para um diálogo "Ajustes do solver" na Escala. O salvamento é imediato no período, com confirmação por toast.
+
+Consequências: o Período fica só com datas e recorrência. A Escala concentra resolver, ajustar o solver e publicar.
+
+## 2026-12-05 - Filtros recolhidos na Escala
+
+Contexto: Conflitos e Vagas abertas ocupavam uma barra fixa, e a Carga vivia no rodapé, separada e sempre visível.
+
+Decisão: os três filtros passam para uma seção "Filtros" toggleable, oculta por padrão. A barra compacta mostra Filtros, Ajustes e a contagem de datas; a seção aberta mostra Carga, Conflitos e Vagas abertas. O rodapé de Carga some. Quando o filtro esvazia a grade, aparece um estado vazio com "Limpar filtros".
+
+Consequências: a grade ganha altura e os filtros ficam no mesmo lugar, com o número de filtros ativos visível mesmo com a seção fechada.
+
+## 2026-12-05 - Gate de publicar em coluna única
+
+Contexto: o checklist ficava à esquerda e o botão Publicar numa coluna à direita, com o link Corrigir e o botão em alturas diferentes.
+
+Decisão: o checklist ocupa a largura toda e a ação fica num rodapé do painel, com resumo à esquerda e botão à direita. O texto de apoio fica sob o resumo, não sob o botão.
+
+Consequências: Corrigir, resumo e Publicar alinham na mesma coluna. No mobile, o rodapé empilha.

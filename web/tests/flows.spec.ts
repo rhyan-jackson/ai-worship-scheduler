@@ -33,7 +33,7 @@ test("publish and export the period", async ({ page }) => {
   await page.getByRole("button", { name: /Próximo: Publicar/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Publicar" })).toBeVisible();
   await page.getByRole("button", { name: "Publicar", exact: true }).click();
-  await expect(page.getByText("Período publicado")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("status").getByText("Período publicado")).toBeVisible({ timeout: 15_000 });
 
   await expect(page.getByRole("link", { name: /Baixar PDF/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Baixar PNG/ })).toBeVisible();
@@ -250,4 +250,30 @@ test("interval starts collapsed and toggles", async ({ page }) => {
   await expect(page.getByLabel("Rótulo")).toBeVisible();
   await page.getByRole("button", { name: "Ocultar intervalo" }).click();
   await expect(page.getByLabel("Rótulo")).toHaveCount(0);
+});
+
+test("filters start hidden and clear an empty result", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /Filtros/ })).toBeVisible();
+  await expect(page.getByText("Carga", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: /Filtros/ }).click();
+  await expect(page.getByText("Carga", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Conflitos" }).click();
+  await expect(page.getByText("Nenhuma data com esses filtros")).toBeVisible();
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(page.getByText("Nenhuma data com esses filtros")).toHaveCount(0);
+});
+
+test("solver settings save from the schedule", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ajustes do solver" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Ajustes do solver")).toBeVisible();
+  await dialog.getByLabel("Evitar repetição").selectOption("high");
+  await dialog.getByRole("button", { name: "Salvar ajustes" }).click();
+  await expect(page.getByText("Ajustes salvos")).toBeVisible({ timeout: 10_000 });
+  await expect(dialog).toHaveCount(0);
+  await page.waitForTimeout(400);
+  await page.getByRole("button", { name: "Ajustes do solver" }).click();
+  await expect(page.getByLabel("Evitar repetição")).toHaveValue("high");
 });

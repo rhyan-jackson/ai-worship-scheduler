@@ -26,7 +26,6 @@ import {
   Input,
   Select,
   SheetShell,
-  Switch,
   useToast,
 } from "../../components/ui";
 import { api } from "../../lib/api";
@@ -50,8 +49,6 @@ type DraftPayload = {
   label: string;
   start_date: string;
   end_date: string;
-  full_participation: boolean;
-  continuity_weight: "low" | "medium" | "high";
   recurrence: Record<number, number>;
   extras: Extra[];
 };
@@ -111,8 +108,6 @@ export function PeriodPage() {
   const [duration, setDuration] = useState(30);
   const [recurrence, setRecurrence] = useState<Record<number, number>>({});
   const [extras, setExtras] = useState<Extra[]>([]);
-  const [fullParticipation, setFullParticipation] = useState(true);
-  const [continuity, setContinuity] = useState<"low" | "medium" | "high">("medium");
   const [selected, setSelected] = useState<string | null>(null);
   const [saved, setSaved] = useState("");
   const [intervalOpen, setIntervalOpen] = useState(false);
@@ -137,12 +132,10 @@ export function PeriodPage() {
       label,
       start_date: start,
       end_date: effectiveEnd,
-      full_participation: fullParticipation,
-      continuity_weight: continuity,
       recurrence,
       extras,
     }),
-    [label, start, effectiveEnd, fullParticipation, continuity, recurrence, extras],
+    [label, start, effectiveEnd, recurrence, extras],
   );
   const snapshot = useMemo(() => JSON.stringify(payload), [payload]);
   const dirty = Boolean(saved) && snapshot !== saved;
@@ -169,16 +162,12 @@ export function PeriodPage() {
           origin: event.origin === "kept" ? "kept" : "extra",
         })),
     );
-    setFullParticipation(period.full_participation);
-    setContinuity(period.continuity_weight);
     setSelected(null);
     setSaved(
       JSON.stringify({
         label: period.label,
         start_date: period.start_date,
         end_date: period.end_date,
-        full_participation: period.full_participation,
-        continuity_weight: period.continuity_weight,
         recurrence: Object.fromEntries(
           Object.entries(period.recurrence ?? {}).map(([key, value]) => [Number(key), Number(value)]),
         ),
@@ -890,42 +879,6 @@ export function PeriodPage() {
             </div>
           )}
         </section>
-
-        <details className="panel">
-          <summary className="cursor-pointer px-4 py-2.5 text-[14.5px] font-semibold">
-            Ajustes do solver
-          </summary>
-          <div className="divide-y divide-line border-t border-line">
-            <div className="px-4 py-3">
-              <Switch
-                checked={fullParticipation}
-                onCheckedChange={setFullParticipation}
-                label="Todos servem pelo menos uma vez no período"
-              />
-            </div>
-            <div className="flex items-center justify-between gap-4 px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-[14.5px] text-muted">Evitar repetição</p>
-                <p className="mt-0.5 text-[13.5px] text-faint">
-                  Alta evita a mesma pessoa em cultos seguidos; baixa permite repetir.
-                </p>
-              </div>
-              <Select
-                aria-label="Evitar repetição"
-                className="h-8 w-[132px] shrink-0 text-[13.5px]"
-                value={continuity}
-                onChange={(event) => setContinuity(event.target.value as "low" | "medium" | "high")}
-              >
-                <option value="low">Baixa</option>
-                <option value="medium">Média</option>
-                <option value="high">Alta</option>
-              </Select>
-            </div>
-          </div>
-          <p className="border-t border-line px-4 py-2.5 text-[13.5px] text-faint">
-            Cada pessoa tem um limite próprio de escalas a cada 30 dias, definido na Equipe.
-          </p>
-        </details>
 
         <details className="panel border-danger/20">
           <summary className="cursor-pointer px-4 py-2.5 text-[14.5px] font-semibold text-danger">
