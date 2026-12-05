@@ -120,6 +120,7 @@ export function PeriodPage() {
   const [newNoTemplate, setNewNoTemplate] = useState(false);
   const [newName, setNewName] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [pendingPeriodId, setPendingPeriodId] = useState<number | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmPublished, setConfirmPublished] = useState(false);
   const [removeKeptOpen, setRemoveKeptOpen] = useState(false);
@@ -363,12 +364,19 @@ export function PeriodPage() {
       setCreateOpen(false);
       initialized.current = null;
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      setPeriodId(result.id);
+      setPendingPeriodId(result.id);
       toast.push({ title: "Período criado", tone: "success" });
     },
     onError: (error: Error) =>
       toast.push({ title: "Não foi possível criar", description: error.message, tone: "error" }),
   });
+
+  useEffect(() => {
+    if (pendingPeriodId === null) return;
+    if (!periods.some((item) => item.id === pendingPeriodId)) return;
+    setPeriodId(pendingPeriodId);
+    setPendingPeriodId(null);
+  }, [periods, pendingPeriodId, setPeriodId]);
 
   const selectedEvent = selected ? preview.existing.get(selected) ?? null : null;
   const selectedTarget = selected ? preview.desired.get(selected) ?? null : null;
@@ -476,11 +484,11 @@ export function PeriodPage() {
     );
   };
 
-  if (loadingBootstrap) {
+  if (loadingBootstrap || pendingPeriodId !== null) {
     return <div className="p-6 text-xs text-muted">Carregando…</div>;
   }
 
-  if (!periodId || !period) {
+  if (!periodId) {
     return (
       <div>
         <PageHeader
@@ -512,6 +520,10 @@ export function PeriodPage() {
         />
       </div>
     );
+  }
+
+  if (!period) {
+    return <div className="p-6 text-xs text-muted">Carregando…</div>;
   }
 
   const createCount = preview.create.length;
