@@ -183,7 +183,7 @@ export function TemplatesPage() {
                 </Field>
 
                 <div className="overflow-hidden rounded-[6px] border border-line">
-                  <div className="grid grid-cols-[1fr_90px_90px_40px] items-center bg-sunken px-3 py-2 text-[13.5px] text-faint">
+                  <div className="hidden grid-cols-[1fr_90px_90px_40px] items-center bg-sunken px-3 py-2 text-[13.5px] text-faint sm:grid">
                     <span>Papel</span>
                     <span>Mínimo</span>
                     <span>Máximo</span>
@@ -195,53 +195,65 @@ export function TemplatesPage() {
                     </div>
                   ) : (
                     rules.map((rule, index) => (
-                      <div key={`${rule.role_id}-${index}`} className="grid grid-cols-[1fr_90px_90px_40px] items-center gap-2 border-t border-line px-3 py-2">
-                        <Select
-                          aria-label="Papel"
-                          value={rule.role_id}
-                          onChange={(event) =>
-                            setRules((current) =>
-                              current.map((item, itemIndex) =>
-                                itemIndex === index ? { ...item, role_id: Number(event.target.value) } : item,
-                              ),
-                            )
-                          }
-                        >
-                          {roles.map((role) => (
-                            <option key={role.id} value={role.id}>
-                              {role.name}
-                            </option>
-                          ))}
-                        </Select>
-                        <Input
-                          aria-label="Mínimo"
-                          type="number"
-                          min={0}
-                          value={rule.min_qty}
-                          onChange={(event) =>
-                            setRules((current) =>
-                              current.map((item, itemIndex) =>
-                                itemIndex === index ? { ...item, min_qty: Number(event.target.value) } : item,
-                              ),
-                            )
-                          }
-                        />
-                        <Input
-                          aria-label="Máximo"
-                          type="number"
-                          min={0}
-                          value={rule.max_qty}
-                          onChange={(event) =>
-                            setRules((current) =>
-                              current.map((item, itemIndex) =>
-                                itemIndex === index ? { ...item, max_qty: Number(event.target.value) } : item,
-                              ),
-                            )
-                          }
-                        />
+                      <div
+                        key={`${rule.role_id}-${index}`}
+                        className="grid grid-cols-[1fr_1fr_40px] items-end gap-2 border-t border-line px-3 py-2 sm:grid-cols-[1fr_90px_90px_40px] sm:items-center"
+                      >
+                        <div className="col-span-3 sm:col-span-1">
+                          <Select
+                            aria-label="Papel"
+                            value={rule.role_id}
+                            onChange={(event) =>
+                              setRules((current) =>
+                                current.map((item, itemIndex) =>
+                                  itemIndex === index ? { ...item, role_id: Number(event.target.value) } : item,
+                                ),
+                              )
+                            }
+                          >
+                            {roles.map((role) => (
+                              <option key={role.id} value={role.id}>
+                                {role.name}
+                              </option>
+                            ))}
+                          </Select>
+                        </div>
+                        <div className="flex flex-col gap-1 sm:block">
+                          <span className="text-[12.5px] text-faint sm:hidden">Mínimo</span>
+                          <Input
+                            aria-label="Mínimo"
+                            type="number"
+                            min={0}
+                            value={rule.min_qty}
+                            onChange={(event) =>
+                              setRules((current) =>
+                                current.map((item, itemIndex) =>
+                                  itemIndex === index ? { ...item, min_qty: Number(event.target.value) } : item,
+                                ),
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="flex flex-col gap-1 sm:block">
+                          <span className="text-[12.5px] text-faint sm:hidden">Máximo</span>
+                          <Input
+                            aria-label="Máximo"
+                            type="number"
+                            min={0}
+                            value={rule.max_qty}
+                            onChange={(event) =>
+                              setRules((current) =>
+                                current.map((item, itemIndex) =>
+                                  itemIndex === index ? { ...item, max_qty: Number(event.target.value) } : item,
+                                ),
+                              )
+                            }
+                          />
+                        </div>
                         <Button
                           size="icon"
                           variant="ghost"
+                          className="justify-self-end"
                           aria-label="Remover papel"
                           onClick={() => setRules((current) => current.filter((_, itemIndex) => itemIndex !== index))}
                         >

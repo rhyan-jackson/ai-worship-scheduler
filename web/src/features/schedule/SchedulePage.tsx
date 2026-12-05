@@ -360,32 +360,24 @@ export function SchedulePage() {
           </>
         }
         actions={
-          desktop ? (
-            <>
-              <div className="flex items-center gap-0.5 rounded-[6px] border border-line bg-surface p-0.5">
-                <Button size="icon" variant="ghost" onClick={undo} disabled={undoStack.length === 0} aria-label="Desfazer">
-                  <Undo2 size={14} />
-                </Button>
-                <Button size="icon" variant="ghost" onClick={redo} disabled={redoStack.length === 0} aria-label="Refazer">
-                  <Redo2 size={14} />
-                </Button>
-              </div>
-              <Button variant="primary" onClick={() => solveMutation.mutate()} disabled={Boolean(jobId)}>
-                <Play size={14} /> {jobId ? "Resolvendo…" : "Resolver"}
+          <>
+            <div className="flex items-center gap-0.5 rounded-[6px] border border-line bg-surface p-0.5">
+              <Button size="icon" variant="ghost" onClick={undo} disabled={undoStack.length === 0} aria-label="Desfazer">
+                <Undo2 size={14} />
               </Button>
-              <Button variant="secondary" onClick={() => navigate("/publicar")}>
-                Próximo: Publicar <ArrowRight size={14} />
+              <Button size="icon" variant="ghost" onClick={redo} disabled={redoStack.length === 0} aria-label="Refazer">
+                <Redo2 size={14} />
               </Button>
-            </>
-          ) : null
+            </div>
+            <Button variant="primary" onClick={() => solveMutation.mutate()} disabled={Boolean(jobId)}>
+              <Play size={14} /> {jobId ? "Resolvendo…" : "Resolver"}
+            </Button>
+            <Button variant="secondary" onClick={() => navigate("/publicar")}>
+              Próximo: Publicar <ArrowRight size={14} />
+            </Button>
+          </>
         }
       />
-
-      {!desktop ? (
-        <div className="border-b border-warning/20 bg-warning/5 py-1.5 text-[13.5px] text-warning">
-          Modo leitura no celular. Abra no desktop para editar a escala.
-        </div>
-      ) : null}
 
       {jobId ? (
         <div className="flex items-center gap-2 border-b border-line bg-info/5 py-2 text-[13.5px] text-info">
@@ -509,7 +501,7 @@ export function SchedulePage() {
         </div>
       ) : null}
 
-      <div className="min-h-0 min-w-0 flex-1 overflow-x-auto scroll-thin">
+      <div className="min-h-0 min-w-0 flex-1 overflow-auto scroll-thin">
         {events.length === 0 ? (
           <EmptyState
             icon={<Wand2 size={26} />}
@@ -528,8 +520,10 @@ export function SchedulePage() {
             }
           />
         ) : (
-          <table className="w-full min-w-max border-separate border-spacing-0 text-[13.5px]">
-            <thead>
+          <>
+            <div className="hidden md:block">
+              <table className="w-full min-w-max border-separate border-spacing-0 text-[13.5px]">
+                <thead>
               <tr>
                 <th
                   rowSpan={2}
@@ -608,7 +602,6 @@ export function SchedulePage() {
                         <td key={slot.id} className="border-b border-r border-line p-1">
                           <button
                             type="button"
-                            disabled={!desktop}
                             draggable={desktop && Boolean(slot.member)}
                             onDragStart={(event) => {
                               event.currentTarget.blur();
@@ -658,8 +651,15 @@ export function SchedulePage() {
                   )}
                 </tr>
               ))}
-            </tbody>
-          </table>
+                </tbody>
+              </table>
+            </div>
+            <MobileSchedule
+              events={filteredEvents}
+              conflictIds={conflictIds}
+              onSelect={(eventId, roleId, slotIndex) => setSelected({ eventId, roleId, slotIndex })}
+            />
+          </>
         )}
       </div>
 
@@ -726,6 +726,80 @@ export function SchedulePage() {
       </DialogShell>
 
     </PageContainer>
+  );
+}
+
+function MobileSchedule({
+  events,
+  conflictIds,
+  onSelect,
+}: {
+  events: ScheduleEvent[];
+  conflictIds: Set<number | null>;
+  onSelect: (eventId: number, roleId: number, slotIndex: number) => void;
+}) {
+  return (
+    <div className="divide-y divide-line md:hidden">
+      {events.map((event) => {
+        const title = event.name ?? event.template ?? "Sem modelo";
+        return (
+          <section key={event.id} className="bg-surface">
+            <div className="flex items-start justify-between gap-3 px-4 py-3">
+              <div className="min-w-0">
+                <p className="num text-[13.5px] text-faint">
+                  {event.weekday.slice(0, 3)} · {formatDate(event.date).slice(0, 5)}
+                </p>
+                <p className="truncate text-[14.5px] font-medium" title={title}>
+                  {title}
+                </p>
+              </div>
+              <span className="shrink-0 text-[13.5px] text-faint">
+                {plural(event.slots.length, "vaga", "vagas")}
+              </span>
+            </div>
+            <div className="flex flex-col gap-1.5 px-3 pb-3">
+              {event.slots.map((slot) => {
+                const conflict = conflictIds.has(slot.id);
+                const filled = Boolean(slot.member);
+                return (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    data-mobile-slot
+                    onClick={() => onSelect(event.id, slot.role_id, slot.slot_index)}
+                    className={cn(
+                      "flex min-h-11 items-center justify-between gap-3 rounded-[6px] border px-3 py-1.5 text-left",
+                      filled
+                        ? "border-transparent"
+                        : "border-dashed border-line-strong text-muted",
+                      slot.mandatory && !filled && "border-warning/50",
+                    )}
+                    style={
+                      filled && slot.member_color
+                        ? { background: slot.member_color, color: contrastText(slot.member_color) }
+                        : undefined
+                    }
+                  >
+                    <span className="min-w-0">
+                      <span className={cn("block text-[12.5px]", filled ? "opacity-70" : "text-faint")}>
+                        {slot.role} {slot.slot_index}
+                      </span>
+                      <span className="block truncate text-[14px] font-medium">
+                        {slot.member ?? "Vaga aberta"}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      {slot.pinned ? <Pin size={11} className="opacity-70" /> : null}
+                      {conflict ? <AlertTriangle size={12} className="text-danger" /> : null}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
   );
 }
 

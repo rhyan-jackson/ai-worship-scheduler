@@ -21,7 +21,7 @@ import {
   useToast,
 } from "../../components/ui";
 import { api } from "../../lib/api";
-import { cn, contrastText, formatDate, formatDateTime, plural, useMediaQuery } from "../../lib/utils";
+import { cn, contrastText, formatDate, formatDateTime, plural } from "../../lib/utils";
 import type { Publication } from "../../types";
 
 export function PublicationsPage() {
@@ -30,7 +30,6 @@ export function PublicationsPage() {
   const toast = useToast();
   const [detail, setDetail] = useState<Publication | null>(null);
   const [unpublishTarget, setUnpublishTarget] = useState<Publication | null>(null);
-  const desktop = useMediaQuery("(min-width: 1024px)");
 
   const unpublishMutation = useMutation({
     mutationFn: (periodId: number) => api.unpublish(periodId),
@@ -117,7 +116,6 @@ export function PublicationsPage() {
                     size="sm"
                     variant="ghost"
                     className="ml-auto text-danger"
-                    disabled={!desktop}
                     onClick={() => setUnpublishTarget(publication)}
                   >
                     <LockOpen size={13} /> Despublicar

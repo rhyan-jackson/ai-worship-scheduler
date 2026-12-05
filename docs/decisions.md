@@ -372,3 +372,11 @@ Contexto: sem período, a trilha permitia entrar em Escala e Publicar, que mostr
 Decisão: quando não existe período, Escala e Publicar mostram Lock, ficam desabilitadas e as rotas `/` e `/publicar` redirecionam para Período. O cabeçalho do Período vazio perde o botão Novo período; fica só o CTA central Criar período. Com período existente, o botão do cabeçalho volta.
 
 Consequências: o único caminho a partir do zero é criar o período. Não há tela intermediária nem ação duplicada.
+
+## 2026-12-05 - Mobile editável
+
+Contexto: o telemóvel era tratado como leitura, com campos desabilitados e ações escondidas. Isso impedia criar período, editar a equipe, resolver e publicar pelo celular.
+
+Decisão: remover o gate de desktop. Período, Equipe, Escala, Modelos, Publicações e Ajustes ficam editáveis no telemóvel. A Escala vira uma lista de cartões por data e a Equipe uma lista de cartões por membro; a tabela continua no desktop. A trilha vira uma grade 2x2 com os detalhes visíveis, e a barra base mostra os rótulos. A grade de indisponibilidade mantém a rolagem horizontal porque compara datas.
+
+Consequências: o fluxo inteiro funciona no telemóvel, sem esconder ações. Esta decisão substitui “Celular é leitura”, de 2026-12-04.
