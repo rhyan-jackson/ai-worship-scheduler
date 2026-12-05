@@ -220,6 +220,14 @@ export function PeriodPage() {
     [preview.desired, preview.keep],
   );
 
+  const publishedOverlap = periods.find(
+    (item) =>
+      item.status === "published" &&
+      item.id !== periodId &&
+      item.start_date <= effectiveEnd &&
+      item.end_date >= start,
+  );
+
   const problems: string[] = [];
   if (!label.trim()) problems.push("O rótulo é obrigatório.");
   if (!start) problems.push("Escolha a data inicial.");
@@ -552,6 +560,18 @@ export function PeriodPage() {
           </>
         }
       />
+
+      {publishedOverlap ? (
+        <div className="flex items-start gap-2 border-b border-warning/25 bg-warning/5 py-2 text-[13.5px] text-warning">
+          <CircleAlert size={14} className="mt-0.5 shrink-0" />
+          <p>
+            Sobreposição com “{publishedOverlap.label}” (
+            {formatDate(publishedOverlap.start_date)} a {formatDate(publishedOverlap.end_date)}).
+            Ajuste o início para {formatDate(addDaysIso(publishedOverlap.end_date, 1))} ou depois
+            antes de publicar.
+          </p>
+        </div>
+      ) : null}
 
       {period.status === "published" ? (
         <div className="flex items-center gap-2 border-b border-warning/25 bg-warning/5 py-2 text-[13.5px] text-warning">

@@ -54,8 +54,21 @@ export function PublishPage() {
   const stale = Boolean(
     published && publication?.updated_at && renderedAt && publication.updated_at > renderedAt,
   );
+  const publishedOverlap = (bootstrap?.periods ?? []).find(
+    (item) =>
+      item.status === "published" &&
+      item.id !== periodId &&
+      period &&
+      item.start_date <= period.end_date &&
+      item.end_date >= period.start_date,
+  );
   const ready = Boolean(
-    period && (period.event_count ?? 0) > 0 && total > 0 && openMandatory === 0 && conflicts === 0,
+    period &&
+      (period.event_count ?? 0) > 0 &&
+      total > 0 &&
+      openMandatory === 0 &&
+      conflicts === 0 &&
+      !publishedOverlap,
   );
   const checks = [
     {
@@ -77,6 +90,13 @@ export function PublishPage() {
       ok: conflicts === 0,
       label: plural(conflicts, "conflito", "conflitos"),
       to: "/escala",
+    },
+    {
+      ok: !publishedOverlap,
+      label: publishedOverlap
+        ? `Sobreposição com ${publishedOverlap.label} (${formatDate(publishedOverlap.start_date)} a ${formatDate(publishedOverlap.end_date)})`
+        : "Sem sobreposição publicada",
+      to: "/periodo",
     },
   ];
 

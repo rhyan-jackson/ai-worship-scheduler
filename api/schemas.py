@@ -89,6 +89,11 @@ class UnavailabilityBody(BaseModel):
     reason: str | None = None
 
 
+class AssignmentMoveBody(BaseModel):
+    from_id: int
+    to_id: int
+
+
 class AssignmentBody(BaseModel):
     member_id: int | None = None
     pinned: bool | None = None
