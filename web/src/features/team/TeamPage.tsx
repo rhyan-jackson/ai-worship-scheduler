@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useBootstrap, useSchedule, useUnavailabilities } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
+import { PageContainer } from "../../components/PageContainer";
 import { PageHeader } from "../../components/PageHeader";
 import {
   Badge,
@@ -141,7 +142,7 @@ export function TeamPage() {
   };
 
   return (
-    <div className="pb-10">
+    <PageContainer>
       <PageHeader
         title="Equipe"
         subtitle="Pessoas, papéis e indisponibilidade."
@@ -175,7 +176,7 @@ export function TeamPage() {
         }
       />
 
-      <div className="px-4 py-4 lg:px-6">
+      <div className="py-4">
         <section className="panel mb-4 overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <h2 className="text-[14.5px] font-semibold">Membros</h2>
@@ -494,7 +495,7 @@ export function TeamPage() {
         confirmLabel="Excluir"
         onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
       />
-    </div>
+    </PageContainer>
   );
 }
 

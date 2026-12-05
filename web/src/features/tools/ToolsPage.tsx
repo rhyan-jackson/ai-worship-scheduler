@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, DatabaseBackup, Download, FileUp, HardDriveDownload, RotateCcw, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { queryKeys, useBootstrap } from "../../app/queries";
+import { PageContainer } from "../../components/PageContainer";
 import { PageHeader } from "../../components/PageHeader";
 import {
   Badge,
@@ -111,13 +112,13 @@ export function ToolsPage() {
   });
 
   return (
-    <div className="pb-10">
+    <PageContainer>
       <PageHeader
         title="Ajustes"
         subtitle="Configurações, CSV e backups."
       />
 
-      <div className="grid gap-4 px-4 py-4 lg:grid-cols-2 lg:px-6">
+      <div className="grid gap-4 py-4 lg:grid-cols-2">
         <section className="panel">
           <div className="border-b border-line px-4 py-2.5">
             <h2 className="text-[14.5px] font-semibold">Identidade e padrões</h2>
@@ -324,6 +325,6 @@ export function ToolsPage() {
         confirmLabel="Restaurar"
         onConfirm={() => restoreMutation.mutate()}
       />
-    </div>
+    </PageContainer>
   );
 }

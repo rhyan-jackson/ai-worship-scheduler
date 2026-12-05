@@ -11,6 +11,7 @@ import {
 import { Link } from "react-router-dom";
 import { useBootstrap, usePublications, useSchedule } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
+import { PageContainer } from "../../components/PageContainer";
 import { PageHeader } from "../../components/PageHeader";
 import { Badge, Button, Spinner, useToast } from "../../components/ui";
 import { api } from "../../lib/api";
@@ -81,7 +82,7 @@ export function PublishPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-5xl pb-12">
+    <PageContainer>
       <PageHeader
         title="Publicar"
         subtitle="Conferir, publicar e baixar o documento oficial."
@@ -93,7 +94,7 @@ export function PublishPage() {
         }
       />
 
-      <div className="flex flex-col gap-4 px-4 py-5 lg:px-6">
+      <div className="flex flex-col gap-4 py-5">
         <section className="panel">
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
             <h2 className="text-[15px] font-semibold">Antes de publicar</h2>
@@ -206,6 +207,6 @@ export function PublishPage() {
           </p>
         )}
       </div>
-    </div>
+    </PageContainer>
   );
 }

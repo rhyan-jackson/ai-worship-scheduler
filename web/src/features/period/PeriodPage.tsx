@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { useBootstrap, useSchedule } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
 import { useDraftGuard } from "../../app/draft-guard";
+import { PageContainer } from "../../components/PageContainer";
 import { PageHeader } from "../../components/PageHeader";
 import {
   Badge,
@@ -482,7 +483,7 @@ export function PeriodPage() {
 
   if (!periodId) {
     return (
-      <div>
+      <PageContainer>
         <PageHeader
           title="Período"
           actions={
@@ -492,11 +493,11 @@ export function PeriodPage() {
           }
         />
         {!desktop ? (
-          <div className="border-b border-warning/20 bg-warning/5 px-4 py-1.5 text-[13.5px] text-warning">
+          <div className="border-b border-warning/20 bg-warning/5 py-1.5 text-[13.5px] text-warning">
             Modo leitura no celular. Abra no desktop para criar um período.
           </div>
         ) : null}
-        <div className="px-4 py-16 text-center">
+        <div className="py-16 text-center">
           <CalendarPlus size={26} className="mx-auto text-faint" />
           <p className="mt-3 text-[15px] font-medium">Nenhum período selecionado</p>
           <p className="mt-1 text-[13.5px] text-muted">Crie um período para montar a escala.</p>
@@ -510,7 +511,7 @@ export function PeriodPage() {
           pending={createMutation.isPending}
           onCreate={(body) => createMutation.mutate(body)}
         />
-      </div>
+      </PageContainer>
     );
   }
 
@@ -522,7 +523,7 @@ export function PeriodPage() {
   const removeCount = preview.remove.length;
 
   return (
-    <div className="pb-10">
+    <PageContainer>
       <PageHeader
         title="Período"
         meta={
@@ -566,19 +567,19 @@ export function PeriodPage() {
       />
 
       {period.status === "published" ? (
-        <div className="flex items-center gap-2 border-b border-warning/25 bg-warning/5 px-4 py-2 text-[13.5px] text-warning lg:px-6">
+        <div className="flex items-center gap-2 border-b border-warning/25 bg-warning/5 py-2 text-[13.5px] text-warning">
           <CircleAlert size={14} />
           Publicado. Salvar atualiza o documento publicado.
         </div>
       ) : null}
 
       {!desktop ? (
-        <div className="border-b border-warning/20 bg-warning/5 px-4 py-1.5 text-[13.5px] text-warning">
+        <div className="border-b border-warning/20 bg-warning/5 py-1.5 text-[13.5px] text-warning">
           Modo leitura no celular. Abra no desktop para editar o período.
         </div>
       ) : null}
 
-      <div className="flex w-full max-w-4xl flex-col gap-4 px-4 py-4 lg:px-6">
+      <div className="flex w-full flex-col gap-4 py-4">
         <fieldset disabled={!desktop} className="contents">
         <section className="panel">
           <div
@@ -1126,7 +1127,7 @@ export function PeriodPage() {
           if (selectedEvent) deleteEventMutation.mutate(selectedEvent.id);
         }}
       />
-    </div>
+    </PageContainer>
   );
 }
 

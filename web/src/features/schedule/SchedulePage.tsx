@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSchedule } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
+import { PageContainer } from "../../components/PageContainer";
 import { PageHeader } from "../../components/PageHeader";
 import {
   Badge,
@@ -308,7 +309,7 @@ export function SchedulePage() {
 
   if (!periodId) {
     return (
-      <div>
+      <PageContainer>
         <PageHeader title="Escala" subtitle="Monte a escala do período e publique o documento." />
         <EmptyState
           icon={<Wand2 size={28} />}
@@ -320,11 +321,17 @@ export function SchedulePage() {
             </Button>
           }
         />
-      </div>
+      </PageContainer>
     );
   }
 
-  if (isLoading || !schedule) return <div className="p-6"><Spinner /></div>;
+  if (isLoading || !schedule) {
+    return (
+      <PageContainer>
+        <div className="py-6"><Spinner /></div>
+      </PageContainer>
+    );
+  }
 
   const openMandatory = events.flatMap((event) =>
     event.slots.filter((slot) => slot.mandatory && !slot.member_id),
@@ -338,7 +345,7 @@ export function SchedulePage() {
   };
 
   return (
-    <div className="flex h-full flex-col">
+    <PageContainer className="h-full min-h-0">
       <PageHeader
         title="Escala"
         subtitle="Resolva, ajuste e publique."
@@ -375,20 +382,20 @@ export function SchedulePage() {
       />
 
       {!desktop ? (
-        <div className="border-b border-warning/20 bg-warning/5 px-4 py-1.5 text-[13.5px] text-warning">
+        <div className="border-b border-warning/20 bg-warning/5 py-1.5 text-[13.5px] text-warning">
           Modo leitura no celular. Abra no desktop para editar a escala.
         </div>
       ) : null}
 
       {jobId ? (
-        <div className="flex items-center gap-2 border-b border-line bg-info/5 px-4 py-2 text-[13.5px] text-info">
+        <div className="flex items-center gap-2 border-b border-line bg-info/5 py-2 text-[13.5px] text-info">
           <Spinner label="O solver está trabalhando" />
           <span className="text-muted">Isso pode levar alguns segundos.</span>
         </div>
       ) : null}
 
       {jobError ? (
-        <div className="flex items-center gap-2 border-b border-danger/30 bg-danger/5 px-4 py-2 text-[13.5px] text-danger">
+        <div className="flex items-center gap-2 border-b border-danger/30 bg-danger/5 py-2 text-[13.5px] text-danger">
           <CircleAlert size={14} /> {jobError}
         </div>
       ) : null}
@@ -409,7 +416,7 @@ export function SchedulePage() {
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2 lg:px-6">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line py-2">
         <Button
           variant="ghost"
           size="sm"
@@ -437,7 +444,7 @@ export function SchedulePage() {
       {filtersOpen ? (
         <div
           id="schedule-filters"
-          className="flex flex-col gap-3 border-b border-line bg-surface px-4 py-3 lg:px-6"
+          className="flex flex-col gap-3 border-b border-line bg-surface py-3"
         >
           <div className="flex flex-wrap items-center gap-2">
             <span className="w-[52px] shrink-0 text-[13.5px] text-faint">Carga</span>
@@ -502,7 +509,7 @@ export function SchedulePage() {
         </div>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-x-auto scroll-thin">
+      <div className="min-h-0 min-w-0 flex-1 overflow-x-auto scroll-thin">
         {events.length === 0 ? (
           <EmptyState
             icon={<Wand2 size={26} />}
@@ -718,7 +725,7 @@ export function SchedulePage() {
         </div>
       </DialogShell>
 
-    </div>
+    </PageContainer>
   );
 }
 
@@ -762,7 +769,7 @@ function SolveBanner({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-start gap-3 border-b px-4 py-2.5",
+        "flex flex-wrap items-start gap-3 border-b py-2.5",
         success ? "border-success/25 bg-success/5" : "border-danger/30 bg-danger/5",
       )}
     >
