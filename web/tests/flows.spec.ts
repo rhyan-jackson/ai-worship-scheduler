@@ -38,6 +38,7 @@ test("publish and export the period", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Baixar PDF/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Baixar PNG/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Baixar CSV/ })).toBeVisible();
+  await expect(page.getByText("Desatualizado")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Publicações" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Publicações" })).toBeVisible();
@@ -48,6 +49,35 @@ test("publish and export the period", async ({ page }) => {
   await expect(preview.getByText(/Prévia gerada/)).toBeVisible();
   await page.getByRole("button", { name: "Fechar" }).first().click();
   await expect(page).toHaveURL(historyUrl);
+});
+
+test("editing a published period shows a quiet update note", async ({ page }) => {
+  const bootstrap = await (await page.request.get("/api/bootstrap")).json();
+  const period = bootstrap.periods.find(
+    (item: { label: string }) => item.label === "Dezembro 2026",
+  );
+  expect(period).toBeTruthy();
+  const schedule = await (
+    await page.request.get(`/api/periods/${period.id}/schedule`)
+  ).json();
+  const slot = schedule.events
+    .flatMap((event: { slots: { id: number; member_id: number | null; mandatory: boolean }[] }) => event.slots)
+    .find((item: { member_id: number | null; mandatory: boolean }) => item.member_id && item.mandatory);
+  expect(slot).toBeTruthy();
+
+  const cleared = await page.request.patch(`/api/assignments/${slot.id}`, {
+    data: { member_id: null },
+  });
+  expect(cleared.ok()).toBeTruthy();
+
+  await page.goto("/publicar");
+  await expect(page.getByText(/Escala atualizada em/)).toBeVisible();
+  await expect(page.getByText("Desatualizado")).toHaveCount(0);
+
+  const restored = await page.request.patch(`/api/assignments/${slot.id}`, {
+    data: { member_id: slot.member_id },
+  });
+  expect(restored.ok()).toBeTruthy();
 });
 
 test("period draft: recurrence, avulsa date and save", async ({ page }) => {

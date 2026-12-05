@@ -4,8 +4,11 @@ from pathlib import Path
 
 from fastapi import APIRouter
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from src.db.models import Period, Publication
+from src.services.common import now_utc
+from src.services.export import render_period
 from src.services.periods import _previous_published, period_detail
 
 from ..deps import SessionDep
@@ -65,48 +68,71 @@ def get_publication(period_id: int, session: SessionDep) -> dict:
         detail["notes"] = period.publication.notes
         detail["updated_at"] = period.publication.updated_at.isoformat()
         detail["rendered_at"] = (
-            period.publication.rendered_at.isoformat()
-            if period.publication.rendered_at
-            else None
+            period.publication.rendered_at.isoformat() if period.publication.rendered_at else None
         )
     return detail
 
 
-@router.get("/publications/{period_id}/pdf")
-def get_publication_pdf(period_id: int, session: SessionDep):
-    from fastapi import HTTPException
-    from fastapi.responses import FileResponse
+def _current_documents(session: Session, period: Period) -> tuple[str, str]:
+    """Render again when the schedule changed after the last generation.
 
-    from src.services.common import now_utc
-    from src.services.export import render_period
+    The files are a cache of the database, never the source of truth. A download
+    after an edit must carry the current schedule.
+    """
+    publication = period.publication
+    if publication is None:
+        raise ValueError("Período não publicado.")
+    changed = bool(
+        publication.updated_at
+        and (publication.rendered_at is None or publication.updated_at > publication.rendered_at)
+    )
+    missing = (
+        not publication.pdf_path
+        or not publication.png_path
+        or not Path(publication.pdf_path).exists()
+        or not Path(publication.png_path).exists()
+    )
+    if changed or missing:
+        paths = render_period(session, period.id)
+        publication.pdf_path = paths["pdf"]
+        publication.png_path = paths["png"]
+        publication.rendered_at = now_utc()
+        session.flush()
+    return publication.pdf_path, publication.png_path
+
+
+def _published_period(period_id: int, session: Session) -> Period:
+    from fastapi import HTTPException
 
     period = session.get(Period, period_id)
     if not period or not period.publication:
         raise HTTPException(status_code=404, detail="Período não publicado.")
-    path = period.publication.pdf_path
-    if not path or not Path(path).exists():
-        path = render_period(session, period_id)["pdf"]
-        period.publication.pdf_path = path
-        period.publication.rendered_at = now_utc()
-        session.flush()
-    return FileResponse(path, media_type="application/pdf", filename=Path(path).name)
+    return period
+
+
+@router.get("/publications/{period_id}/pdf")
+def get_publication_pdf(period_id: int, session: SessionDep):
+    from fastapi.responses import FileResponse
+
+    period = _published_period(period_id, session)
+    path, _ = _current_documents(session, period)
+    return FileResponse(
+        path,
+        media_type="application/pdf",
+        filename=Path(path).name,
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.get("/publications/{period_id}/png")
 def get_publication_png(period_id: int, session: SessionDep):
-    from fastapi import HTTPException
     from fastapi.responses import FileResponse
 
-    from src.services.common import now_utc
-    from src.services.export import render_period
-
-    period = session.get(Period, period_id)
-    if not period or not period.publication:
-        raise HTTPException(status_code=404, detail="Período não publicado.")
-    path = period.publication.png_path
-    if not path or not Path(path).exists():
-        path = render_period(session, period_id)["png"]
-        period.publication.png_path = path
-        period.publication.rendered_at = now_utc()
-        session.flush()
-    return FileResponse(path, media_type="image/png", filename=Path(path).name)
+    period = _published_period(period_id, session)
+    _, path = _current_documents(session, period)
+    return FileResponse(
+        path,
+        media_type="image/png",
+        filename=Path(path).name,
+        headers={"Cache-Control": "no-store"},
+    )

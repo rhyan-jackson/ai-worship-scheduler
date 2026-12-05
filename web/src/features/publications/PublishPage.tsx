@@ -13,9 +13,9 @@ import { useBootstrap, usePublications, useSchedule } from "../../app/queries";
 import { usePeriod } from "../../app/period-context";
 import { PageContainer } from "../../components/PageContainer";
 import { PageHeader } from "../../components/PageHeader";
-import { Badge, Button, Spinner, useToast } from "../../components/ui";
+import { Button, Spinner, useToast } from "../../components/ui";
 import { api } from "../../lib/api";
-import { formatDate, plural } from "../../lib/utils";
+import { formatDate, formatDateTime, plural } from "../../lib/utils";
 
 export function PublishPage() {
   const { data: publications, isLoading } = usePublications();
@@ -50,9 +50,10 @@ export function PublishPage() {
   ).length;
   const published = period?.status === "published";
   const publication = publications?.find((item) => item.period_id === periodId) ?? null;
-  const renderedAt = publication?.rendered_at ?? publication?.published_at;
-  const stale = Boolean(
-    published && publication?.updated_at && renderedAt && publication.updated_at > renderedAt,
+  const updatedAfterPublish = Boolean(
+    publication?.updated_at &&
+      publication.published_at &&
+      new Date(publication.updated_at) > new Date(publication.published_at),
   );
   const publishedOverlap = (bootstrap?.periods ?? []).find(
     (item) =>
@@ -105,12 +106,7 @@ export function PublishPage() {
       <PageHeader
         title="Publicar"
         subtitle="Conferir, publicar e baixar o documento oficial."
-        meta={
-          <>
-            <span>{period ? "Período atual" : "sem período"}</span>
-            {stale ? <Badge tone="warning">Desatualizado</Badge> : null}
-          </>
-        }
+        meta={<span>{period ? "Período atual" : "sem período"}</span>}
       />
 
       <div className="flex flex-col gap-4 py-5">
@@ -183,11 +179,6 @@ export function PublishPage() {
               <span className="text-[13.5px] text-faint">Gerado a partir do banco</span>
             </div>
             <div className="flex flex-col gap-4 p-5">
-              {stale ? (
-                <p className="text-[13.5px] text-warning">
-                  A escala mudou depois da última geração. Baixe de novo para levar a versão atual.
-                </p>
-              ) : null}
               <div className="grid gap-2 sm:grid-cols-3">
                 <a
                   href={`/api/publications/${periodId}/pdf`}
@@ -213,7 +204,11 @@ export function PublishPage() {
               </div>
               <p className="text-[13.5px] text-faint">
                 {publication
-                  ? `Publicado em ${formatDate(publication.published_at?.slice(0, 10))}.`
+                  ? `Publicado em ${formatDate(publication.published_at?.slice(0, 10))}.${
+                      updatedAfterPublish && publication.updated_at
+                        ? ` Escala atualizada em ${formatDateTime(publication.updated_at)}.`
+                        : ""
+                    }`
                   : "Documento pronto para download."}
               </p>
             </div>
