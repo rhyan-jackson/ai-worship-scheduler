@@ -61,6 +61,9 @@ Project entry point for agents and humans.
 - No console errors and no 5xx responses.
 - Screenshots at 1440px and 1024px reviewed.
 - `DESIGN.md` and `docs/decisions.md` updated when the change deserves it.
+- Depois de qualquer alteração, entregue o banco sem períodos, eventos, atribuições e
+  publicações, para o fluxo começar do zero. Equipe, papéis, indisponibilidades e modelos ficam.
+  Faça backup antes de limpar.
 
 ## Traps
 
