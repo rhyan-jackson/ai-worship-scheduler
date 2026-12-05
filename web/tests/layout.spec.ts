@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const ROUTES = [
-  "/",
+  "/escala",
   "/periodo",
   "/equipe",
   "/modelos",

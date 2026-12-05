@@ -22,7 +22,7 @@ type StepKey = "period" | "team" | "schedule" | "publish";
 const STEPS: { to: string; label: string; icon: typeof CalendarDays; key: StepKey; end?: boolean }[] = [
   { to: "/periodo", label: "Período", icon: CalendarDays, key: "period" },
   { to: "/equipe", label: "Equipe", icon: Users, key: "team" },
-  { to: "/", label: "Escala", icon: LayoutGrid, key: "schedule", end: true },
+  { to: "/escala", label: "Escala", icon: LayoutGrid, key: "schedule", end: true },
   { to: "/publicar", label: "Publicar", icon: Send, key: "publish" },
 ];
 
@@ -192,6 +192,7 @@ function BaseLink({
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  // aceita children ou Outlet do react-router
   const location = useLocation();
   const flow = useFlowState();
   const isActive = useIsActive();

@@ -222,3 +222,7 @@ web/test-results/
 web/playwright-report/
 web/.vite/
 .impeccable/
+
+# Agent / AI artefacts
+AGENTS.md
+DESIGN.md

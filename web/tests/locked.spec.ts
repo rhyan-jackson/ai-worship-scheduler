@@ -7,7 +7,7 @@ test("a new install locks schedule and publish until a period exists", async ({ 
     await route.fulfill({ response, json: { ...body, periods: [] } });
   });
 
-  await page.goto("/");
+  await page.goto("/escala");
   await expect(page).toHaveURL(/\/periodo$/);
   await expect(page.getByRole("heading", { level: 1, name: "Período" })).toBeVisible();
 

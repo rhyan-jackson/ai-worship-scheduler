@@ -72,12 +72,12 @@ export function PublishPage() {
           : openMandatory > 0
             ? plural(openMandatory, "vaga aberta", "vagas abertas")
             : `${filled}/${total} vagas preenchidas`,
-      to: "/",
+      to: "/escala",
     },
     {
       ok: conflicts === 0,
       label: plural(conflicts, "conflito", "conflitos"),
-      to: "/",
+      to: "/escala",
     },
   ];
 

@@ -169,7 +169,7 @@ export function TeamPage() {
             <Button variant="primary" onClick={() => setMemberDialog("new")} disabled={!desktop}>
               <UserPlus size={14} /> Adicionar membro
             </Button>
-            <Button variant="secondary" onClick={() => navigate("/")}>
+            <Button variant="secondary" onClick={() => navigate("/escala")}>
               Próximo: Escala <ArrowRight size={14} />
             </Button>
           </>
