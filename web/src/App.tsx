@@ -1,7 +1,8 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AppShell } from "./app/AppShell";
 import { DraftGuardProvider } from "./app/draft-guard";
 import { RequirePeriod } from "./app/RequirePeriod";
+import { LandingPage } from "./features/landing/LandingPage";
 import { PeriodPage } from "./features/period/PeriodPage";
 import { PublicationsPage } from "./features/publications/PublicationsPage";
 import { PublishPage } from "./features/publications/PublishPage";
@@ -13,9 +14,10 @@ import { ToolsPage } from "./features/tools/ToolsPage";
 export function App() {
   return (
     <DraftGuardProvider>
-      <AppShell>
-        <Routes>
-          <Route path="/" element={<RequirePeriod><SchedulePage /></RequirePeriod>} />
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route element={<AppShell><Outlet /></AppShell>}>
+          <Route path="/escala" element={<RequirePeriod><SchedulePage /></RequirePeriod>} />
           <Route path="/periodo" element={<PeriodPage />} />
           <Route path="/equipe" element={<TeamPage />} />
           <Route path="/publicar" element={<RequirePeriod><PublishPage /></RequirePeriod>} />
@@ -23,8 +25,8 @@ export function App() {
           <Route path="/modelos" element={<TemplatesPage />} />
           <Route path="/ferramentas" element={<ToolsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </AppShell>
+        </Route>
+      </Routes>
     </DraftGuardProvider>
   );
 }

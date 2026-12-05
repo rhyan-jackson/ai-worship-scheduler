@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test.describe.configure({ mode: "serial" });
 
 test("resolve and pin a slot", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/escala");
   await expect(page.getByRole("heading", { name: "Escala" })).toBeVisible();
 
   await page.getByRole("button", { name: "Resolver" }).click();
@@ -29,7 +29,7 @@ test("resolve and pin a slot", async ({ page }) => {
 });
 
 test("publish and export the period", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/escala");
   await page.getByRole("button", { name: /Próximo: Publicar/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Publicar" })).toBeVisible();
   await page.getByRole("button", { name: "Publicar", exact: true }).click();
@@ -253,7 +253,7 @@ test("interval starts collapsed and toggles", async ({ page }) => {
 });
 
 test("filters start hidden and clear an empty result", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/escala");
   await expect(page.getByRole("button", { name: /Filtros/ })).toBeVisible();
   await expect(page.getByText("Carga", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: /Filtros/ }).click();
@@ -265,7 +265,7 @@ test("filters start hidden and clear an empty result", async ({ page }) => {
 });
 
 test("solver settings save from the schedule", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/escala");
   await page.getByRole("button", { name: "Ajustes do solver" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Ajustes do solver")).toBeVisible();

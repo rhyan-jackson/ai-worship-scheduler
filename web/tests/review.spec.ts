@@ -4,7 +4,7 @@ const OUT = "../out/review/latest";
 
 test("review packet screenshots", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/escala");
   await page.getByRole("button", { name: "Resolver" }).click();
   await expect(page.getByText(/Escala resolvida/)).toBeVisible({ timeout: 60_000 });
   await page.waitForTimeout(400);
@@ -30,12 +30,12 @@ test("review packet screenshots", async ({ page }) => {
   }
 
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("/");
+  await page.goto("/escala");
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/09-escala-1024.png` });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/escala");
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/10-mobile-390.png` });
 });

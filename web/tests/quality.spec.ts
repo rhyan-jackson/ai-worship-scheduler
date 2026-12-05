@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const ROUTES = ["/", "/periodo", "/equipe", "/modelos", "/publicar", "/ferramentas"];
+const ROUTES = ["/escala", "/periodo", "/equipe", "/modelos", "/publicar", "/ferramentas"];
 
 test("no console errors and no 5xx responses", async ({ page }) => {
   const problems: string[] = [];

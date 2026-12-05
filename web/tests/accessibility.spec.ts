@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const ROUTES = [
-  ["/", "Escala"],
+  ["/escala", "Escala"],
   ["/periodo", "Período"],
   ["/equipe", "Equipe"],
   ["/modelos", "Modelos"],
