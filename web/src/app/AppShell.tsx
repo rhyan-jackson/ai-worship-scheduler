@@ -141,7 +141,7 @@ function FlowStep({
         </span>
         <span
           className={cn(
-            "truncate text-[13.5px]",
+            "hidden truncate text-[13.5px] md:block",
             state.error && !locked ? "text-danger" : "text-faint",
           )}
         >
@@ -187,7 +187,7 @@ function BaseLink({
       )}
     >
       <Icon size={14} />
-      <span>{label}</span>
+      <span className="hidden md:inline">{label}</span>
     </button>
   );
 }
@@ -206,7 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <TopBar />
       <nav
         aria-label="Etapas"
-        className="grid shrink-0 grid-cols-2 gap-1 border-b border-line bg-sunken px-3 py-2 md:flex md:h-12 md:items-center md:gap-0 md:px-4 md:py-0"
+        className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-sunken px-3 md:gap-0 md:px-4"
       >
         {STEPS.map((step, index) => (
           <div key={step.to} className="flex min-w-0 flex-1 items-center md:flex-none">
@@ -281,17 +281,17 @@ function TopBar() {
       </div>
 
       {selected ? (
-        <div className="ml-auto flex items-center gap-3 text-[13.5px]">
+        <div className="ml-auto hidden items-center gap-3 text-[13.5px] md:flex">
           <span className="num text-muted">
             {filled}/{total} <span className="font-sans text-faint">vagas</span>
           </span>
-          <span className="h-3 w-px bg-line" />
+          <span className="hidden h-3 w-px bg-line md:block" />
           <span className={cn("num", conflicts > 0 ? "text-danger" : "text-muted")}>
             {conflicts} <span className="font-sans text-faint">conflitos</span>
           </span>
         </div>
       ) : null}
-      <nav aria-label="Base" className="flex w-full items-center justify-end gap-0.5 lg:ml-auto lg:w-auto">
+      <nav aria-label="Base" className="ml-auto flex items-center gap-0.5">
         {BASE.map((item) => (
           <BaseLink key={item.to} {...item} />
         ))}
