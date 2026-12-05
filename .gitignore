@@ -222,6 +222,3 @@ web/test-results/
 web/playwright-report/
 web/.vite/
 .impeccable/
-
-# Local font comparison page
-web/public/font-pairs.html

@@ -1,6 +1,8 @@
 @import "@fontsource-variable/bricolage-grotesque";
-@import "@fontsource-variable/instrument-sans";
-@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/source-sans-3";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "@fontsource/ibm-plex-mono/latin-600.css";
 @import "tailwindcss";
 
 @theme {
@@ -21,9 +23,9 @@
   --color-danger: #f87171;
   --color-info: #7dd3fc;
 
-  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Instrument Sans Variable", ui-sans-serif, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-sans: "Source Sans 3 Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Source Sans 3 Variable", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --radius-panel: 8px;
   --radius-control: 6px;
@@ -48,7 +50,6 @@
     font-family: var(--font-sans);
     font-size: 13.5px;
     line-height: 1.5;
-    font-feature-settings: "ss01" 1, "cv01" 1;
     -webkit-font-smoothing: antialiased;
   }
 

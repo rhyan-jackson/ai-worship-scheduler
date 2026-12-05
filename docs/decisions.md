@@ -292,3 +292,11 @@ Contexto: o app web passou a ser o caminho principal, mas o fluxo antigo de CLI 
 Decisão: remover `main.py`, `export_pdf.py`, `src/config.py`, `src/exporter.py`, `src/generate_schedule_skeleton.py`, `src/loader.py`, `src/model.py`, `src/solver.py`, `src/utils.py`, `src/importer.py`, os testes correspondentes, `example/` e os CSVs antigos de `data/`. Saem também `pandas`, `colorama` e `tabulate`. O helper de normalização de nome passou para `src/services/common.py`. No frontend, saem helpers, tipos e dependências sem uso (formulários e pacotes Radix não utilizados).
 
 Consequências: um caminho só para montar e publicar a escala. O SQLite continua a fonte da verdade; CSV segue como intercâmbio em Ajustes e Publicações. `docs/plan.md` e o plano do rework saem; `docs/decisions.md`, `PRODUCT.md` e `DESIGN.md` ficam como contrato.
+
+## 2026-12-05 - Fontes: Bricolage, Source Sans 3 e IBM Plex Mono
+
+Contexto: a Bricolage dava personalidade aos títulos, mas a Instrument Sans e a JetBrains Mono deixavam o corpo e os números genéricos e um pouco largos. A comparação de pares mostrou que a Source Sans 3 lê melhor em 12px e a IBM Plex Mono dá aos números o mesmo caráter técnico do resto.
+
+Decisão: manter Bricolage Grotesque nos títulos e no nome do período, trocar a interface para Source Sans 3 e os números, datas e contagens para IBM Plex Mono. As fontes vêm do Fontsource, embarcadas no build, sem CDN.
+
+Consequências: a tabela fica mais legível em densidade e os números ganham personalidade sem competir com o texto. O `DESIGN.md` registra o trio; a página local de comparação foi removida.
