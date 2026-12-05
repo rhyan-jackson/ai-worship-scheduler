@@ -201,7 +201,7 @@ test("new period starts today and begins with empty recurrence", async ({ page }
   await page.getByRole("button", { name: "Novo", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Início", { exact: true })).toHaveValue(format(today));
-  await expect(dialog.getByText(`termina em ${format(end)}`)).toBeVisible();
+  await expect(dialog.getByText(`até ${format(end)}`)).toBeVisible();
   await dialog.getByLabel("Rótulo").fill("QA Período");
   await dialog.getByRole("button", { name: "Criar período" }).click();
   await expect(page.getByText("Período criado")).toBeVisible({ timeout: 10_000 });

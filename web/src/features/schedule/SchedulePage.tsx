@@ -458,13 +458,13 @@ export function SchedulePage() {
             </thead>
             <tbody>
               {filteredEvents.map((event) => (
-                <tr key={event.id} className="group">
-                  <td className="sticky left-0 z-10 border-b border-r border-line bg-surface px-2 py-1.5">
+                <tr key={event.id} className="group bg-surface even:bg-[#18191d]">
+                  <td className="sticky left-0 z-10 border-b border-r border-line bg-surface px-2 py-1.5 group-even:bg-[#18191d]">
                     <p className="num text-[12px] font-medium">
                       {event.weekday.slice(0, 3)} · {formatDate(event.date).slice(0, 5)}
                     </p>
                   </td>
-                  <td className="sticky left-[104px] z-10 border-b border-r border-line bg-surface px-2 py-1.5">
+                  <td className="sticky left-[104px] z-10 border-b border-r border-line bg-surface px-2 py-1.5 group-even:bg-[#18191d]">
                     <p className="truncate text-[12px]" title={event.name ?? event.template ?? "Sem modelo"}>
                       {event.name ?? event.template ?? "Sem modelo"}
                     </p>
@@ -486,9 +486,7 @@ export function SchedulePage() {
                         return (
                           <td
                             key={`${event.id}-${column.roleId}-${index}`}
-                            className={cn(
-                              "border-b border-r border-line bg-surface/40 px-1 py-1",
-                            )}
+                            className="border-b border-r border-line px-1 py-1"
                           >
                             <div className="h-10" />
                           </td>
@@ -497,12 +495,13 @@ export function SchedulePage() {
                       const dimmed = memberFilter !== "all" && slot.member_id !== memberFilter;
                       const hasConflict = conflictIds.has(slot.id);
                       return (
-                        <td key={slot.id} className="border-b border-r border-line bg-surface p-1">
+                        <td key={slot.id} className="border-b border-r border-line p-1">
                           <button
                             type="button"
                             disabled={!desktop}
                             draggable={desktop && Boolean(slot.member)}
                             onDragStart={(event) => {
+                              event.currentTarget.blur();
                               event.dataTransfer.setData("text/plain", String(slot.id));
                               event.dataTransfer.effectAllowed = "move";
                             }}

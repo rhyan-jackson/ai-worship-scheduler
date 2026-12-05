@@ -589,7 +589,7 @@ export function PeriodPage() {
                 if (periodId) localStorage.setItem(periodModeKey(periodId), next);
               }}
             >
-              <option value="range">Ponto a ponto</option>
+              <option value="range">Por data final</option>
               <option value="duration">Por duração</option>
             </Select>
           </div>
@@ -618,7 +618,7 @@ export function PeriodPage() {
                 <DatePicker value={end} onChange={setEnd} min={start || undefined} />
               </Field>
             ) : (
-              <Field label="Dias após o início" hint={start ? `termina em ${formatDate(effectiveEnd)}` : undefined}>
+              <Field label="Dias após o início" hint={start ? `até ${formatDate(effectiveEnd)}` : undefined}>
                 <Input
                   type="number"
                   min={1}
@@ -1162,7 +1162,6 @@ function CreatePeriodDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Novo período"
-      description="Começa hoje por padrão. Ajuste o intervalo e salve."
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
@@ -1193,7 +1192,7 @@ function CreatePeriodDialog({
           {(
             [
               ["duration", "Por duração"],
-              ["range", "Ponto a ponto"],
+              ["range", "Por data final"],
             ] as const
           ).map(([value, text]) => (
             <button
@@ -1221,7 +1220,7 @@ function CreatePeriodDialog({
               <DatePicker value={end} onChange={setEnd} min={start} />
             </Field>
           ) : (
-            <Field label="Dias após o início" hint={`termina em ${formatDate(effectiveEnd)}`}>
+            <Field label="Dias após o início" hint={`até ${formatDate(effectiveEnd)}`}>
               <Input
                 type="number"
                 min={1}
@@ -1232,9 +1231,6 @@ function CreatePeriodDialog({
             </Field>
           )}
         </div>
-        <p className="text-[12px] text-faint">
-          O período nasce sem datas. Na próxima tela, marque em Recorrência semanal os dias que têm culto.
-        </p>
       </div>
     </DialogShell>
   );

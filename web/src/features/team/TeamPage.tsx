@@ -448,7 +448,7 @@ export function TeamPage() {
                                 })
                               }
                               className={cn(
-                                "flex h-8 w-8 items-center justify-center transition-colors",
+                                "flex h-8 w-full items-center justify-center transition-colors",
                                 marked && "bg-danger/25 text-danger hover:bg-danger/35",
                                 !marked && !disabled && "text-transparent hover:bg-raised hover:text-faint",
                                 disabled && "cursor-not-allowed text-transparent",

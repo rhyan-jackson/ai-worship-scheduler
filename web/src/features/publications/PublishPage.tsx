@@ -96,9 +96,6 @@ export function PublishPage() {
         <section className="panel">
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
             <h2 className="text-[14px] font-semibold">Antes de publicar</h2>
-            <Badge tone={published ? "success" : "neutral"}>
-              {published ? "Publicado" : "Rascunho"}
-            </Badge>
           </div>
           <div className="grid gap-5 p-5 md:grid-cols-[minmax(0,1fr)_220px] md:items-start">
             <ul className="flex flex-col gap-2">

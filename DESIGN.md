@@ -62,7 +62,7 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 - Ícone: 32x32, sem fundo até hover.
 - Input: 32px, borda hairline, foco accent de 1px e ring suave.
 - Campo de data: texto com máscara `dd/mm/aaaa` e botão de calendário de 32px.
-- Calendário: popover de 268px em `surface-raised`, células de 32px, dia em Geist Mono,
+- Calendário: popover de 268px em `surface-raised`, células de 32px, dia em JetBrains Mono,
   hoje com ponto accent, selecionado com fundo accent, fora do intervalo a 40% e não clicável.
 - Data avulsa: borda esquerda `info` na lista e badge "avulsa"; data mantida por pino usa
   badge "mantida" em `warning`.
@@ -76,8 +76,10 @@ Cores de membro vêm do banco em pastel e só aparecem em células, chips e lege
 - Data ajustada individualmente carrega a marca "ajustada" e sobrevive à remoção do dia da semana.
 - A grade de indisponibilidade rola nos dois eixos e mantém cabeçalho e coluna de membro fixos.
 - Badge: 20px de altura, 4px de raio, ícone + texto.
-- Tabela: cabeçalho sunken fixo, linhas com borda inferior, hover `surface-raised`.
-- Célula de escala: pastel com texto escuro, pino à direita, alerta no canto.
+- Tabela: cabeçalho sunken fixo, linhas com borda inferior e alternância de superfície
+  mínima entre linhas, hover `surface-raised`.
+- Célula de escala: pastel com texto escuro, pino à direita, alerta no canto. Arrastar troca
+  ou move; a célula de origem perde o anel de foco durante o arrasto.
 - Empty state: ícone de linha, uma frase, uma ação.
 
 ## Regras
