@@ -316,3 +316,11 @@ Contexto: a interface parecia pequena em 1440px, principalmente a tabela e os me
 Decisão: subir a escala em cerca de 10%. Metadados e tabela vão para 13,5px; controles para 14,5px; corpo para 15px; títulos de painel para 15px; nome do período para 16,5px; título de página para 22px.
 
 Consequências: a leitura fica mais confortável sem sair da densidade de painel. A escala do `DESIGN.md` passa a refletir os valores reais.
+
+## 2026-12-05 - Intervalo recolhido por padrão
+
+Contexto: o intervalo já é preenchido na criação do período, então o painel aberto ocupava espaço e empurrava recorrência e datas para baixo.
+
+Decisão: o painel Intervalo começa recolhido, mostra o resumo das datas no cabeçalho e alterna por um chevron. O seletor de modo só aparece quando o painel está aberto.
+
+Consequências: a edição começa direto na recorrência, sem perder o contexto do intervalo. O resumo mantém as datas visíveis mesmo fechado.

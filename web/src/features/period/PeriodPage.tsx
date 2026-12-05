@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CalendarPlus,
   Check,
+  ChevronDown,
   ChevronRight,
   CircleAlert,
   Plus,
@@ -114,6 +115,7 @@ export function PeriodPage() {
   const [continuity, setContinuity] = useState<"low" | "medium" | "high">("medium");
   const [selected, setSelected] = useState<string | null>(null);
   const [saved, setSaved] = useState("");
+  const [intervalOpen, setIntervalOpen] = useState(false);
   const [extraOpen, setExtraOpen] = useState(false);
   const [newDate, setNewDate] = useState("");
   const [newTemplate, setNewTemplate] = useState<number | "">("");
@@ -197,6 +199,7 @@ export function PeriodPage() {
     if (schedule.period.id !== periodId) return;
     if (initialized.current === period.id) return;
     initialized.current = period.id;
+    setIntervalOpen(false);
     applyFromServer();
   }, [period, schedule, periodId, applyFromServer]);
 
@@ -589,58 +592,94 @@ export function PeriodPage() {
       <div className="flex w-full max-w-4xl flex-col gap-4 px-4 py-4 lg:px-6">
         <fieldset disabled={!desktop} className="contents">
         <section className="panel">
-          <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-            <h2 className="text-[14.5px] font-semibold">Intervalo</h2>
-            <Select
-              aria-label="Modo de intervalo"
-              className="h-8 w-[132px] text-[13.5px]"
-              value={mode}
-              onChange={(event) => {
-                const next = event.target.value as PeriodMode;
-                setMode(next);
-                if (periodId) localStorage.setItem(periodModeKey(periodId), next);
-              }}
-            >
-              <option value="range">Por data final</option>
-              <option value="duration">Por duração</option>
-            </Select>
-          </div>
-          <div className="grid gap-3 p-4 sm:grid-cols-2">
-            <Field label="Rótulo" className="sm:col-span-2">
-              <Input
-                value={label}
-                onChange={(event) => setLabel(event.target.value)}
-                placeholder="Dezembro 2026"
-              />
-            </Field>
-            <Field label="Início">
-              <DatePicker
-                value={start}
-                onChange={(value) => {
-                  setStart(value);
-                  if (mode === "range" && end && value && end < value) setEnd(addDaysIso(value, 30));
-                }}
-              />
-            </Field>
-            {mode === "range" ? (
-              <Field
-                label="Fim"
-                hint={start && effectiveEnd ? `${rangeDays(start, effectiveEnd).length} dias` : undefined}
+          <div
+            className={cn(
+              "flex items-center justify-between gap-2 px-4 py-2.5",
+              intervalOpen && "border-b border-line",
+            )}
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="shrink-0 text-[14.5px] font-semibold">Intervalo</h2>
+              {!intervalOpen ? (
+                <span className="num truncate text-[13.5px] text-faint">
+                  {start && effectiveEnd
+                    ? `${formatDate(start)} a ${formatDate(effectiveEnd)}`
+                    : "Sem datas"}
+                </span>
+              ) : null}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {intervalOpen ? (
+                <Select
+                  aria-label="Modo de intervalo"
+                  className="h-8 w-[132px] text-[13.5px]"
+                  value={mode}
+                  onChange={(event) => {
+                    const next = event.target.value as PeriodMode;
+                    setMode(next);
+                    if (periodId) localStorage.setItem(periodModeKey(periodId), next);
+                  }}
+                >
+                  <option value="range">Por data final</option>
+                  <option value="duration">Por duração</option>
+                </Select>
+              ) : null}
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-expanded={intervalOpen}
+                aria-controls="period-interval-fields"
+                title={intervalOpen ? "Ocultar intervalo" : "Mostrar intervalo"}
+                onClick={() => setIntervalOpen((open) => !open)}
               >
-                <DatePicker value={end} onChange={setEnd} min={start || undefined} />
-              </Field>
-            ) : (
-              <Field label="Dias após o início" hint={start ? `até ${formatDate(effectiveEnd)}` : undefined}>
+                <ChevronDown
+                  size={15}
+                  className={cn("transition-transform", intervalOpen && "rotate-180")}
+                />
+                <span className="sr-only">
+                  {intervalOpen ? "Ocultar intervalo" : "Mostrar intervalo"}
+                </span>
+              </Button>
+            </div>
+          </div>
+          {intervalOpen ? (
+            <div id="period-interval-fields" className="grid gap-3 p-4 sm:grid-cols-2">
+              <Field label="Rótulo" className="sm:col-span-2">
                 <Input
-                  type="number"
-                  min={1}
-                  max={180}
-                  value={duration}
-                  onChange={(event) => setDuration(Math.max(1, Number(event.target.value)))}
+                  value={label}
+                  onChange={(event) => setLabel(event.target.value)}
+                  placeholder="Dezembro 2026"
                 />
               </Field>
-            )}
-          </div>
+              <Field label="Início">
+                <DatePicker
+                  value={start}
+                  onChange={(value) => {
+                    setStart(value);
+                    if (mode === "range" && end && value && end < value) setEnd(addDaysIso(value, 30));
+                  }}
+                />
+              </Field>
+              {mode === "range" ? (
+                <Field
+                  label="Fim"
+                  hint={start && effectiveEnd ? `${rangeDays(start, effectiveEnd).length} dias` : undefined}
+                >
+                  <DatePicker value={end} onChange={setEnd} min={start || undefined} />
+                </Field>
+              ) : (
+                <Field label="Dias após o início" hint={start ? `até ${formatDate(effectiveEnd)}` : undefined}>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={180}
+                    value={duration}
+                    onChange={(event) => setDuration(Math.max(1, Number(event.target.value)))}
+                  />
+                </Field>
+              )}
+            </div>
+          ) : null}
         </section>
 
         <section className="panel">
